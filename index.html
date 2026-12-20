@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1b3a6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Insulation Field Report — Daily Work &amp; Billing Tally</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#eef2f5; --ink:#1b242c; --muted:#64717d; --line:#cfd8df;
+    --panel:#ffffff; --steel:#2f4858; --accent:#d95f28; --green:#23715a;
+    --warn:#b45309; --danger:#b3261e; --soft:#f4f7fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+  button,input,select,textarea{font:inherit}
+  .wrap{max-width:740px;margin:0 auto;padding:16px 14px calc(92px + env(safe-area-inset-bottom))}
+  header.app{background:var(--steel);color:#fff;padding:16px;border-radius:12px;margin-bottom:12px}
+  header.app h1{margin:0;font-size:20px;letter-spacing:.02em}
+  header.app p{margin:4px 0 0;font-size:13px;opacity:.85}
+  nav.tabs{display:flex;gap:8px;margin-bottom:14px}
+  nav.tabs button{flex:1;padding:12px 8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;font-weight:700;cursor:pointer;font-size:15px}
+  nav.tabs button.active{background:var(--steel);color:#fff;border-color:var(--steel)}
+  .badge{display:inline-block;background:rgba(255,255,255,.22);color:inherit;font-size:11px;padding:1px 6px;border-radius:99px;margin-left:4px;vertical-align:middle}
+  nav.tabs button:not(.active) .badge{background:var(--soft);color:var(--steel);border:1px solid var(--line)}
+  .view{display:none}
+  .view.active{display:block}
+  section.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  section.card h2{margin:0 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  section.card h2 .num{display:inline-block;background:var(--steel);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:8px}
+  label.f{display:block;margin:10px 0 4px;font-weight:700;font-size:14px}
+  input[type=text],input[type=email],input[type=url],input[type=number],input[type=date],select,textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:16px
+  }
+  textarea{min-height:80px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > div{flex:1;min-width:140px}
+  .qrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #eee}
+  .qrow .lbl{flex:1;font-size:14px;min-width:82px}
+  .qrow input{width:64px;text-align:center;padding:8px 4px;flex:0 0 64px}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield}
+  .qhead{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .qhead .lbl{flex:1;min-width:82px}
+  .qhead .col{width:64px;flex:0 0 64px;text-align:center}
+  .insul-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .mat-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .mat-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-weight:700;font-size:14px;user-select:none}
+  .mat-chip input{width:auto;margin:0;accent-color:var(--steel)}
+  .mat-chip.on{border-color:var(--steel);background:#eef3f7;color:var(--steel)}
+  .jrow .lf{font-size:12px;color:var(--muted);width:28px}
+  .bands-lbl{font-size:12px;color:var(--muted);width:48px;text-align:right}
+  .subblock h3{margin:8px 0 4px;font-size:14px}
+  .divider{border:none;border-top:1px solid var(--line);margin:12px 0}
+  .add-btn{background:none;border:1px dashed var(--line);color:var(--steel);padding:10px;border-radius:8px;width:100%;margin-top:8px;cursor:pointer;font-weight:700}
+  .emp{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;position:relative}
+  .emp .x{position:absolute;top:6px;right:8px;background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer}
+  .job-total{background:#f8fafc;border-radius:10px;padding:12px;text-align:center;margin-bottom:10px}
+  .job-total .n{font-size:32px;font-weight:800;color:var(--steel)}
+  .sticky-total{position:fixed;left:0;right:0;bottom:0;background:var(--steel);color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;font-weight:700;z-index:50;box-shadow:0 -2px 10px rgba(0,0,0,.18)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:54px;padding:9px 6px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink)}
+  .seg button.on{background:var(--steel);color:#fff;border-color:var(--steel)}
+  .thick-pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+  .thick-pills button{flex:1;min-width:64px;padding:9px 6px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink);position:relative}
+  .thick-pills button.on{background:var(--steel);color:#fff;border-color:var(--steel)}
+  .thick-pills button.has-data:not(.on){border-color:var(--green);background:#eef8f4;color:var(--green)}
+  .thick-pills button .pill-lf{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:2px}
+  .active-insul-strip{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--ink);margin-bottom:10px;display:none}
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-weight:700;cursor:pointer;margin-bottom:8px;font-size:16px}
+  .btn.sm{padding:9px 12px;font-size:14px;display:inline-block;width:auto;margin:0}
+  .btn.dark{background:var(--steel);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.accent{background:var(--accent);color:#fff}
+  .btn.danger{background:#fff;border:1px solid var(--danger);color:var(--danger)}
+  .ok{color:var(--green);font-size:14px;margin-top:6px;font-weight:700}
+  .err{color:var(--danger);font-size:13px;margin-top:6px;display:none}
+  .hint{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.4}
+  details > summary{font-weight:700;cursor:pointer;margin:6px 0}
+  #f-misc{min-height:110px;margin-top:8px}
+
+  /* Tally & History */
+  .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+  @media(min-width:540px){.kpi-grid{grid-template-columns:repeat(4,1fr)}}
+  .kpi{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+  .kpi .k-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .kpi .k-val{font-size:22px;font-weight:800;color:var(--steel);margin-top:2px}
+  .kpi .k-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  table.tally{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  table.tally th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line);padding:6px 4px}
+  table.tally td{padding:7px 4px;border-bottom:1px solid #eceff2}
+  table.tally th.num, table.tally td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .hist-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .hist-meta{flex:1;min-width:180px}
+  .hist-meta strong{display:block;font-size:15px}
+  .hist-meta span{font-size:12px;color:var(--muted)}
+  .hist-actions{display:flex;gap:6px}
+  .code-box{background:#1b242c;color:#e6edf3;padding:10px;border-radius:8px;font-family:Consolas,monospace;font-size:12px;overflow-x:auto;white-space:pre;margin-top:8px}
+  .empty-box{text-align:center;padding:24px 12px;color:var(--muted)}
+  .demo-banner{background:#eef8f4;border:1px solid #9ad3be;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .demo-banner p{margin:0;font-size:13px;color:var(--ink);flex:1;min-width:200px}
+  .demo-banner .demo-btns{display:flex;gap:6px;align-items:center}
+
+  .noprint{}
+  @media print{
+    .noprint,.sticky-total{display:none!important}
+    body{background:#fff}
+    .wrap{padding:0;max-width:none}
+    section.card{break-inside:avoid;border:none;padding:8px 0}
+    details, details[open]{display:block}
+    details > summary{display:list-item}
+    details::details-content{display:block!important;content-visibility:visible!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="app">
+    <h1 id="hdrCompany">INSULATION FIELD REPORT</h1>
+    <p class="sub" id="hdrSub">Offline Daily Work Report &amp; Billing Tally — v4 Prototype</p>
+  </header>
+
+  <nav class="tabs noprint">
+    <button data-view="report" class="active">Report</button>
+    <button data-view="tally">Tally &amp; Export <span class="badge" id="logBadge">0</span></button>
+    <button data-view="setup">Setup</button>
+  </nav>
+
+  <!-- ============ REPORT ============ -->
+  <div class="view active" id="view-report">
+
+    <div class="demo-banner noprint" id="demoBanner" style="display:none">
+      <p><strong>First time here?</strong> Load 3 sample plant shifts to preview the weekly/monthly billing tally &amp; 3-tab Excel export.</p>
+      <div class="demo-btns">
+        <button type="button" class="btn primary sm" id="btnBannerDemo">Try Sample Shifts</button>
+        <button type="button" class="btn ghost sm" id="btnBannerDismiss" aria-label="Dismiss">×</button>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2><span class="num">1</span>Job info</h2>
+      <div class="row">
+        <div><label class="f">Date</label><input type="date" id="f-date"></div>
+        <div><label class="f">Day</label><input type="text" id="f-day" readonly></div>
+      </div>
+      <details id="jobIdDetails">
+        <summary>Job identifiers <span id="jobIdPreview" style="font-weight:400;color:var(--muted);font-size:13px"></span></summary>
+        <div class="row">
+          <div><label class="f">Tag #</label><input type="text" id="f-tag" placeholder="e.g. 74614"></div>
+          <div><label class="f">WO #</label><input type="text" id="f-wo" placeholder="e.g. 117308"></div>
+        </div>
+        <div class="row">
+          <div><label class="f">Job / Vista #</label><input type="text" id="f-vista" placeholder="e.g. 2600510"></div>
+          <div><label class="f">Building / Unit</label><input type="text" id="f-bldg" placeholder="e.g. Bldg 743"></div>
+        </div>
+        <label class="f">Customer / Plant</label><input type="text" id="f-co" placeholder="e.g. Plant A">
+      </details>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>Insulation — linear feet</h2>
+      <p class="hint" style="margin-top:0">Pick insulation thickness below. Switch thicknesses freely — entries stay saved across all thicknesses. Configure active materials in Setup. For &gt;3&Prime; or double-layer specs, use Section 5b.</p>
+      <div class="thick-pills" id="thickPills"></div>
+      <div class="active-insul-strip" id="activeInsulStrip"></div>
+      <div class="insul-scroll">
+        <div class="qhead" id="insulHead"></div>
+        <div id="insulList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span>Jacketing — linear feet</h2>
+      <div class="subblock">
+        <h3>.030 PVC</h3>
+        <div id="jacketPvcList"></div>
+      </div>
+      <hr class="divider">
+      <div class="subblock">
+        <h3>Aluminum</h3>
+        <div id="jacketAlumList"></div>
+      </div>
+      <div id="jacketSsWrap" style="display:none">
+        <hr class="divider">
+        <div class="subblock">
+          <h3>Stainless Steel (SS)</h3>
+          <div id="jacketSsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">4</span>PVC fittings — qty</h2>
+      <div class="qhead"><span class="lbl"></span><span class="col">End caps</span><span class="col">90s</span><span class="col">45s</span></div>
+      <div id="fitList"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">5</span>Sundries</h2>
+      <div class="row">
+        <div><label class="f">Filament tape (qty)</label><input type="number" id="f-tape" min="0" step="1" inputmode="numeric"></div>
+        <div><label class="f">Caulk — White (tubes)</label><input type="number" id="f-caulk-white" min="0" step="1" inputmode="numeric"></div>
+      </div>
+      <label class="f">Caulk — Alum 732 (tubes)</label><input type="number" id="f-caulk-alum" min="0" step="1" inputmode="numeric">
+    </section>
+
+    <section class="card">
+      <h2><span class="num">5b</span>Misc / Special sizes</h2>
+      <details id="miscDetails">
+        <summary>Uncommon materials (&gt;3&Prime;, double layer, flat stock)</summary>
+        <textarea id="f-misc" rows="5" placeholder="20 x 4&quot; PI (double layer)&#10;1-1/2&quot; MW Flat stock - 40 sq ft&#10;3-1/2&quot; Cal-Sil - 12 LF"></textarea>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">6</span>Crew hours</h2>
+      <div id="empList"></div>
+      <button type="button" class="add-btn" id="addEmp">+ Add employee</button>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">7</span>Work notes</h2>
+      <label class="f">Work description / line locations</label>
+      <textarea id="f-notes" placeholder="What was done, line numbers, elevations…"></textarea>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">8</span>Totals &amp; sign-off</h2>
+      <div class="job-total"><div style="font-size:13px;color:var(--muted)">TOTAL JOB HOURS</div><div class="n" id="jobTotal">0</div></div>
+      <label class="f">Job complete?</label>
+      <div class="seg" id="seg-complete"><button type="button" data-v="Yes">Yes</button><button type="button" data-v="No">No</button></div>
+      <label class="f">Submitted by</label>
+      <input type="text" id="f-name" placeholder="Foreman / Lead name" autocomplete="name">
+      <div class="err" id="err">⚠ Fill in: <span id="errList"></span></div>
+    </section>
+
+    <section class="card noprint">
+      <h2><span class="num">9</span>Save &amp; Send</h2>
+      <button type="button" class="btn primary" id="btnSaveLog">Save to Running Tally Log</button>
+      <button type="button" class="btn accent" id="btnEmail">Email Report</button>
+      <button type="button" class="btn dark" id="btnPrint">Print / Save as PDF</button>
+      <div class="row" style="margin-bottom:8px">
+        <div><button type="button" class="btn ghost" id="btnCopy" style="margin-bottom:0">Copy text</button></div>
+        <div><button type="button" class="btn ghost" id="btnTxt" style="margin-bottom:0">Download .txt</button></div>
+      </div>
+      <button type="button" class="btn danger" id="btnClear" style="margin-top:8px">Clear form for next day</button>
+      <p class="ok" id="status" style="display:none"></p>
+    </section>
+  </div>
+
+  <!-- ============ TALLY & EXPORT ============ -->
+  <div class="view" id="view-tally">
+
+    <section class="card">
+      <h2>Filter period &amp; job</h2>
+      <div class="seg" id="seg-period" style="margin-bottom:10px">
+        <button type="button" data-v="week">This Week</button>
+        <button type="button" data-v="month" class="on">This Month</button>
+        <button type="button" data-v="all">All Time</button>
+        <button type="button" data-v="custom">Custom</button>
+      </div>
+      <div class="row" id="customDates" style="display:none;margin-bottom:8px">
+        <div><label class="f">From</label><input type="date" id="t-from"></div>
+        <div><label class="f">To</label><input type="date" id="t-to"></div>
+      </div>
+      <label class="f">Filter by Tag / WO</label>
+      <select id="t-tag"><option value="__ALL__">All Tags / Work Orders</option></select>
+    </section>
+
+    <section class="card">
+      <h2>Running totals</h2>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k-lbl">Reports</div><div class="k-val" id="k-count">0</div><div class="k-sub" id="k-days">0 days</div></div>
+        <div class="kpi"><div class="k-lbl">Total Hours</div><div class="k-val" id="k-hrs">0</div><div class="k-sub" id="k-hrs-split">ST 0 / OT 0</div></div>
+        <div class="kpi"><div class="k-lbl">Insul LF</div><div class="k-val" id="k-insul">0</div><div class="k-sub" id="k-insul-split">PI 0 / MW 0</div></div>
+        <div class="kpi"><div class="k-lbl">Jacketing LF</div><div class="k-val" id="k-jacket">0</div><div class="k-sub" id="k-bands">0 bands</div></div>
+      </div>
+
+      <button type="button" class="btn primary" id="btnExportXlsx">Export Billing Workbook (.xlsx — 3 Tabs)</button>
+      <div class="row">
+        <div><button type="button" class="btn ghost" id="btnExportCsv" style="margin-bottom:0">Export Daily Log (.csv)</button></div>
+        <div><button type="button" class="btn ghost" id="btnSyncSheet" style="margin-bottom:0">Sync to Google Sheet</button></div>
+      </div>
+      <p class="ok" id="tallyStatus" style="display:none"></p>
+    </section>
+
+    <section class="card" id="tallyBreakdownCard">
+      <h2>Rolled-up billing breakdown</h2>
+      <div id="tallyTables"></div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <h2 style="margin:0">Saved daily reports</h2>
+        <button type="button" class="btn ghost sm" id="btnLoadSamples">Load 3 Sample Shifts</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+  </div>
+
+  <!-- ============ SETUP ============ -->
+  <div class="view" id="view-setup">
+    <section class="card">
+      <h2>Company &amp; report defaults</h2>
+      <label class="f">Company / Shop Name</label>
+      <input type="text" id="s-company" placeholder="e.g. Apex Mechanical Insulation">
+      <label class="f">Report Recipient Email (PM / Supervisor / Billing)</label>
+      <input type="email" id="s-email" inputmode="email" autocomplete="email" placeholder="billing@yourcompany.com">
+      <label class="f">Default Insulation Thickness</label>
+      <select id="s-thick">
+        <option value="1">1&Prime;</option>
+        <option value="1-1/2">1-1/2&Prime;</option>
+        <option value="2">2&Prime;</option>
+        <option value="2-1/2">2-1/2&Prime;</option>
+        <option value="3">3&Prime;</option>
+      </select>
+      <label class="f">Default Submitted By Name</label>
+      <input type="text" id="s-submitter" placeholder="Your name (pre-fills sign-off)">
+    </section>
+
+    <section class="card">
+      <h2>Active insulation materials</h2>
+      <p class="hint" style="margin-top:0">Choose the materials your shop runs so your daily grid stays clean and fast on a phone.</p>
+      <div class="mat-chips" id="s-mat-chips"></div>
+      <label class="f">Custom material codes (optional)</label>
+      <input type="text" id="s-custom-mats" placeholder="e.g. AER, PYRO (comma-separated)">
+      <hr class="divider">
+      <label class="mat-chip" id="s-ss-chip" style="margin-top:4px">
+        <input type="checkbox" id="s-ss-jacket"> Enable Stainless Steel (SS) jacketing section
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>Default job identifiers</h2>
+      <p class="hint" style="margin-top:0">Pre-fills every new shift so you don't re-type active job codes.</p>
+      <div class="row">
+        <div><label class="f">Tag #</label><input type="text" id="s-tag" placeholder="Optional"></div>
+        <div><label class="f">WO #</label><input type="text" id="s-wo" placeholder="Optional"></div>
+      </div>
+      <div class="row">
+        <div><label class="f">Job / Vista #</label><input type="text" id="s-vista" placeholder="Optional"></div>
+        <div><label class="f">Building / Unit</label><input type="text" id="s-bldg" placeholder="Optional"></div>
+      </div>
+      <label class="f">Customer / Plant</label><input type="text" id="s-co" placeholder="Optional">
+    </section>
+
+    <section class="card">
+      <h2>Crew roster</h2>
+      <p class="hint" style="margin-top:0">One name per line. Pre-fills every new shift.</p>
+      <textarea id="s-roster" rows="6" placeholder="Foreman Name&#10;Insulator 1&#10;Insulator 2"></textarea>
+    </section>
+
+    <section class="card">
+      <h2>Live Google Sheet Sync (Optional)</h2>
+      <p class="hint" style="margin-top:0">Paste a Google Apps Script Web App URL to auto-append saved shifts into a live management Google Sheet.</p>
+      <label class="f">Google Apps Script Webhook URL</label>
+      <input type="url" id="s-webhook" placeholder="https://script.google.com/macros/s/.../exec">
+      <details style="margin-top:8px">
+        <summary>View 15-line Google Apps Script setup snippet</summary>
+        <div class="code-box">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Daily Log') || ss.insertSheet('Daily Log');
+  var d = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Date','Tag','WO','Job/Vista','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Submitted By','Complete','Notes']);
+  }
+  sheet.appendRow([d.date,d.tag,d.wo,d.vista,d.bldg,d.co,d.totalHrs,d.insulLf,d.jacketLf,d.bands,d.name,d.complete,d.notes]);
+  return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
+}</div>
+      </details>
+      <button type="button" class="btn primary" id="s-save" style="margin-top:14px">Save Setup</button>
+      <p class="ok" id="s-status" style="display:none">Setup saved.</p>
+    </section>
+
+    <section class="card">
+      <h2>Backup &amp; Restore Data</h2>
+      <p class="hint" style="margin-top:0">Keep a backup of your saved reports and settings before switching phones.</p>
+      <div class="row" style="margin-top:10px">
+        <div><button type="button" class="btn ghost" id="btnBackupJson" style="margin-bottom:0">Download Backup (.json)</button></div>
+        <div><button type="button" class="btn ghost" id="btnRestoreJson" style="margin-bottom:0">Restore Backup (.json)</button></div>
+      </div>
+      <input type="file" id="restoreFile" accept="application/json,.json" style="display:none">
+      <p class="ok" id="backupStatus" style="display:none"></p>
+    </section>
+  </div>
+
+</div>
+
+<div class="sticky-total noprint" id="hoursBar">
+  <span>Total job hours</span>
+  <span id="stickyTotal">0</span>
+</div>
+
+<script src="xlsx-export.js"></script>
+<script>
+(function(){
+  "use strict";
+  var LS_SETTINGS = 'insulProtoV4.settings';
+  var LS_DRAFT    = 'insulProtoV4.draft';
+  var LS_HISTORY  = 'insulProtoV4.history';
+  var LS_BANNER   = 'insulProtoV4.bannerDismissed';
+
+  var THICKNESSES = ['1','1-1/2','2','2-1/2','3'];
+  var STANDARD_MATS = [
+    { code: 'PI', label: 'PI (Polyiso)' },
+    { code: 'MW', label: 'MW (Mineral Wool)' },
+    { code: 'FG', label: 'FG (Fiberglass)' },
+    { code: 'CG', label: 'CG (Cellular Glass)' },
+    { code: 'EF', label: 'EF (Elastomeric)' }
+  ];
+  var INSUL_SIZES = ['1/2','3/4','1','1-1/2','2','2-1/2','3','3-1/2','4','4-1/2','5','6','7','8','9','10','11','12'];
+  var JACKET_SIZES = ['3.5','4.0','4.5','5.0','5.5','6.5','7.5','8.5','9.5','10.5','11.5','12.5','14.0','15.0','16.0'];
+  var FIT_SIZES = []; for(var _fi=9;_fi<=25;_fi++){ FIT_SIZES.push('#'+_fi); }
+
+  var DEFAULTS = {
+    companyName: 'INSULATION FIELD REPORT',
+    recipientEmail: '',
+    defaultThick: '1-1/2',
+    submitter: '',
+    materials: ['PI', 'MW'],
+    customMaterials: [],
+    enableSS: false,
+    roster: ['Crew Lead', 'Insulator 1'],
+    tag: '', wo: '', vista: '', bldg: '', co: '',
+    webhookUrl: ''
+  };
+
+  function load(k, fb){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):fb; }catch(e){ return fb; } }
+  function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(x){
+    return String(x==null?'':x)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function blank0(v){ return v ? v : ''; }
+  function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+  function jacketLabel(sz){ return String(sz==null?'':sz).replace(/["″”]/g,'').trim(); }
+
+  function cleanCustomMats(raw){
+    var arr = Array.isArray(raw) ? raw : String(raw||'').split(/[,\n]+/);
+    var out = [], seen = {};
+    arr.forEach(function(item){
+      var code = String(item||'').trim().toUpperCase().replace(/[^A-Z0-9\-/]/g,'').slice(0,8);
+      if(code && !seen[code]){ seen[code] = true; out.push(code); }
+    });
+    return out;
+  }
+
+  function normalizeSettings(s){
+    s = s || {};
+    var roster = Array.isArray(s.roster) ? s.roster.map(function(n){ return String(n).trim(); }).filter(Boolean) : [];
+    var stdCodes = STANDARD_MATS.map(function(m){ return m.code; });
+    var mats = Array.isArray(s.materials)
+      ? s.materials.map(function(c){ return String(c).trim().toUpperCase(); }).filter(function(c){ return stdCodes.indexOf(c) >= 0; })
+      : DEFAULTS.materials.slice();
+    var customMats = cleanCustomMats(s.customMaterials).filter(function(c){ return stdCodes.indexOf(c) < 0; });
+    if(!mats.length && !customMats.length) mats = DEFAULTS.materials.slice();
+    return {
+      companyName: (s.companyName && String(s.companyName).trim()) || DEFAULTS.companyName,
+      recipientEmail: s.recipientEmail ? String(s.recipientEmail).trim() : '',
+      defaultThick: THICKNESSES.indexOf(s.defaultThick) >= 0 ? s.defaultThick : DEFAULTS.defaultThick,
+      submitter: s.submitter ? String(s.submitter).trim() : '',
+      materials: mats,
+      customMaterials: customMats,
+      enableSS: !!s.enableSS,
+      roster: roster.length ? roster : DEFAULTS.roster.slice(),
+      tag: s.tag != null ? String(s.tag) : '',
+      wo: s.wo != null ? String(s.wo) : '',
+      vista: s.vista != null ? String(s.vista) : '',
+      bldg: s.bldg != null ? String(s.bldg) : '',
+      co: s.co != null ? String(s.co) : '',
+      webhookUrl: s.webhookUrl ? String(s.webhookUrl).trim() : ''
+    };
+  }
+
+  function activeMaterials(){
+    var all = (settings.materials || []).concat(settings.customMaterials || []);
+    return all.length ? all : ['PI', 'MW'];
+  }
+
+  /* Backward-compatible extractor for an insul row ({mats:{PI,MW}} or legacy {pi,mw}) */
+  function rowMats(r){
+    var out = {};
+    if(r && r.mats && typeof r.mats === 'object'){
+      Object.keys(r.mats).forEach(function(k){
+        var v = Number(r.mats[k]||0);
+        if(v > 0) out[k.toUpperCase()] = v;
+      });
+    } else if(r){
+      if(Number(r.pi||0) > 0) out.PI = Number(r.pi);
+      if(Number(r.mw||0) > 0) out.MW = Number(r.mw);
+    }
+    return out;
+  }
+
+  var settings = normalizeSettings(load(LS_SETTINGS, DEFAULTS));
+  var historyLogs = load(LS_HISTORY, []);
+  if(!Array.isArray(historyLogs)) historyLogs = [];
+
+  /* Multi-thickness state: insulState[thick][size] = { PI: 12, MW: 6, ... } */
+  var activeThick = settings.defaultThick;
+  var insulState = {};
+  function resetInsulState(){
+    insulState = {};
+    THICKNESSES.forEach(function(t){ insulState[t] = {}; });
+  }
+  resetInsulState();
+
+  var draftT;
+
+  function updateDemoBanner(){
+    var dismissed = load(LS_BANNER, false);
+    $('demoBanner').style.display = (!dismissed && historyLogs.length === 0) ? 'flex' : 'none';
+  }
+
+  function updateBranding(){
+    $('hdrCompany').textContent = (settings.companyName || DEFAULTS.companyName).toUpperCase();
+    document.title = (settings.companyName || 'Insulation Field Report') + ' — Daily Report & Tally';
+    $('btnEmail').textContent = settings.recipientEmail ? ('Email to ' + settings.recipientEmail) : 'Email Report';
+    $('logBadge').textContent = historyLogs.length;
+    $('jacketSsWrap').style.display = settings.enableSS ? 'block' : 'none';
+    updateDemoBanner();
+  }
+
+  function updateJobIdPreview(){
+    var parts = [];
+    if($('f-tag').value.trim()) parts.push('Tag ' + $('f-tag').value.trim());
+    if($('f-wo').value.trim()) parts.push('WO ' + $('f-wo').value.trim());
+    if($('f-co').value.trim()) parts.push($('f-co').value.trim());
+    $('jobIdPreview').textContent = parts.length ? ('(' + parts.join(' • ') + ')') : '(tap to enter)';
+  }
+
+  function seg(id, initial, cb){
+    var el=$(id), val=initial;
+    function paint(){ Array.prototype.forEach.call(el.querySelectorAll('button'),function(b){
+      b.classList.toggle('on', b.getAttribute('data-v')===val); }); }
+    el.addEventListener('click',function(e){
+      var b=e.target.closest('button'); if(!b) return;
+      val=b.getAttribute('data-v'); paint(); if(cb) cb(val);
+    });
+    paint();
+    return { get:function(){return val;}, set:function(v){val=v;paint();} };
+  }
+  var segComplete = seg('seg-complete','No', draftSoon);
+  var segPeriod = seg('seg-period','month', function(v){
+    $('customDates').style.display = (v === 'custom') ? 'flex' : 'none';
+    renderTally();
+  });
+
+  /* Build thickness pills + dynamic-material insulation grid */
+  function readCurrentInsulGridIntoState(){
+    var bucket = insulState[activeThick] = insulState[activeThick] || {};
+    var mats = activeMaterials();
+    Array.prototype.forEach.call(document.querySelectorAll('#insulList .qrow'), function(row){
+      var sz = row.dataset.size;
+      var cur = bucket[sz] ? Object.assign({}, bucket[sz]) : {};
+      mats.forEach(function(code){
+        var inp = row.querySelector('input[data-mat="' + code + '"]');
+        if(inp){
+          var val = Number(inp.value || 0);
+          if(val > 0) cur[code] = val;
+          else delete cur[code];
+        }
+      });
+      if(Object.keys(cur).length) bucket[sz] = cur;
+      else delete bucket[sz];
+    });
+  }
+
+  function paintThickPills(){
+    var summaryBits = [];
+    Array.prototype.forEach.call($('thickPills').querySelectorAll('button'), function(b){
+      var t = b.dataset.thick;
+      var bucket = insulState[t] || {};
+      var tot = 0;
+      Object.keys(bucket).forEach(function(sz){
+        var m = bucket[sz] || {};
+        Object.keys(m).forEach(function(c){ tot += Number(m[c]||0); });
+      });
+      b.classList.toggle('on', t === activeThick);
+      b.classList.toggle('has-data', tot > 0);
+      b.innerHTML = esc(t) + '&Prime;' + (tot > 0 ? '<span class="pill-lf">' + round2(tot) + ' LF</span>' : '');
+      if(tot > 0) summaryBits.push('<strong>' + esc(t) + '&Prime;:</strong> ' + round2(tot) + ' LF');
+    });
+    var strip = $('activeInsulStrip');
+    if(summaryBits.length){
+      strip.innerHTML = 'Logged on this shift — ' + summaryBits.join(' &nbsp;|&nbsp; ');
+      strip.style.display = 'block';
+    } else {
+      strip.style.display = 'none';
+    }
+  }
+
+  function renderInsulGrid(){
+    var mats = activeMaterials();
+    var head = $('insulHead');
+    head.innerHTML = '<span class="lbl">Pipe × ' + esc(activeThick) + '&Prime;</span>' +
+      mats.map(function(c){ return '<span class="col">' + esc(c) + '</span>'; }).join('');
+
+    var bucket = insulState[activeThick] || {};
+    var box = $('insulList');
+    box.innerHTML = '';
+    INSUL_SIZES.forEach(function(sz){
+      var row = document.createElement('div');
+      row.className = 'qrow';
+      row.dataset.size = sz;
+      var cur = bucket[sz] || {};
+      var inputsHtml = mats.map(function(c){
+        var v = blank0(cur[c]);
+        return '<input type="number" data-mat="' + esc(c) + '" min="0" step="1" inputmode="numeric" aria-label="' + esc(c) + ' LF" value="' + esc(v) + '">';
+      }).join('');
+      row.innerHTML = '<span class="lbl">' + esc(sz) + ' × ' + esc(activeThick) + '″</span>' + inputsHtml;
+      row.querySelectorAll('input').forEach(function(i){
+        i.addEventListener('input', function(){
+          readCurrentInsulGridIntoState();
+          paintThickPills();
+          draftSoon();
+        });
+      });
+      box.appendChild(row);
+    });
+    paintThickPills();
+  }
+
+  (function initThickPills(){
+    var pills = $('thickPills');
+    THICKNESSES.forEach(function(t){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.thick = t;
+      b.addEventListener('click', function(){
+        readCurrentInsulGridIntoState();
+        activeThick = t;
+        renderInsulGrid();
+      });
+      pills.appendChild(b);
+    });
+    renderInsulGrid();
+  })();
+
+  function buildJacket(listId){
+    var box=$(listId);
+    JACKET_SIZES.forEach(function(sz){
+      var row=document.createElement('div'); row.className='qrow jrow'; row.dataset.size=sz;
+      row.innerHTML='<span class="lbl">'+jacketLabel(sz)+'</span>'+
+        '<input type="number" class="q-lf" min="0" step="1" inputmode="numeric" aria-label="LF"><span class="lf">LF</span>'+
+        '<span class="lf bands-lbl">Bands</span><input type="number" class="q-bands" min="0" step="1" inputmode="numeric" aria-label="Bands">';
+      row.querySelectorAll('input').forEach(function(i){ i.addEventListener('input',function(){ draftSoon(); }); });
+      box.appendChild(row);
+    });
+  }
+  buildJacket('jacketPvcList'); buildJacket('jacketAlumList'); buildJacket('jacketSsList');
+
+  (function buildFittings(){
+    var box=$('fitList');
+    FIT_SIZES.forEach(function(sz){
+      var row=document.createElement('div'); row.className='qrow frow'; row.dataset.size=sz;
+      row.innerHTML='<span class="lbl">'+sz+'</span>'+
+        '<input type="number" class="q-ec" min="0" step="1" inputmode="numeric" aria-label="End caps">'+
+        '<input type="number" class="q-90" min="0" step="1" inputmode="numeric" aria-label="90s">'+
+        '<input type="number" class="q-45" min="0" step="1" inputmode="numeric" aria-label="45s">';
+      row.querySelectorAll('input').forEach(function(i){ i.addEventListener('input',function(){ draftSoon(); }); });
+      box.appendChild(row);
+    });
+  })();
+
+  function miscToText(misc){
+    if(misc == null) return '';
+    if(typeof misc === 'string') return misc;
+    if(!Array.isArray(misc)) return '';
+    return misc.map(function(r){ return typeof r === 'string' ? r : (r && r.desc ? String(r.desc) : ''); }).filter(Boolean).join('\n');
+  }
+
+  function insulRows(){
+    readCurrentInsulGridIntoState();
+    var out = [];
+    THICKNESSES.forEach(function(t){
+      var bucket = insulState[t] || {};
+      INSUL_SIZES.forEach(function(sz){
+        var m = bucket[sz];
+        if(m && Object.keys(m).length){
+          var clean = {};
+          Object.keys(m).forEach(function(c){ if(Number(m[c]||0) > 0) clean[c] = Number(m[c]); });
+          if(Object.keys(clean).length) out.push({ size: sz, thick: t, mats: clean });
+        }
+      });
+    });
+    return out;
+  }
+
+  function insulTotalLf(rows){
+    var tot = 0;
+    (rows||[]).forEach(function(r){
+      var m = rowMats(r);
+      Object.keys(m).forEach(function(c){ tot += Number(m[c]||0); });
+    });
+    return round2(tot);
+  }
+
+  function jacketRows(listId){
+    return Array.prototype.map.call(document.querySelectorAll('#'+listId+' .qrow'),function(row){
+      return { size:row.dataset.size,
+        lf:Number(row.querySelector('.q-lf').value||0),
+        bands:Number(row.querySelector('.q-bands').value||0) };
+    }).filter(function(r){ return r.lf>0||r.bands>0; });
+  }
+  function fittingsRows(){
+    return Array.prototype.map.call(document.querySelectorAll('#fitList .qrow'),function(row){
+      return { size:row.dataset.size,
+        ec:Number(row.querySelector('.q-ec').value||0),
+        n90:Number(row.querySelector('.q-90').value||0),
+        n45:Number(row.querySelector('.q-45').value||0) };
+    }).filter(function(r){ return r.ec>0||r.n90>0||r.n45>0; });
+  }
+
+  function setDay(){
+    var d=$('f-date').value;
+    if(!d) return;
+    var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    $('f-day').value=days[new Date(d+'T12:00:00').getDay()];
+  }
+  function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+  function empCard(name, vals){
+    vals=vals||{};
+    var div=document.createElement('div'); div.className='emp';
+    div.innerHTML='<button type="button" class="x" aria-label="Remove">×</button>'+
+      '<input type="text" class="e-name" placeholder="Name">'+
+      '<div class="row" style="margin-top:6px">'+
+        '<div><label class="f" style="font-size:12px">Install ST</label><input type="number" class="e-iST" min="0" step="0.25"></div>'+
+        '<div><label class="f" style="font-size:12px">Install OT</label><input type="number" class="e-iOT" min="0" step="0.25"></div>'+
+      '</div>'+
+      '<div class="row">'+
+        '<div><label class="f" style="font-size:12px">Travel ST</label><input type="number" class="e-tST" min="0" step="0.25"></div>'+
+        '<div><label class="f" style="font-size:12px">Travel OT</label><input type="number" class="e-tOT" min="0" step="0.25"></div>'+
+      '</div>';
+    div.querySelector('.e-name').value = name || '';
+    div.querySelector('.e-iST').value = blank0(vals.iST);
+    div.querySelector('.e-iOT').value = blank0(vals.iOT);
+    div.querySelector('.e-tST').value = blank0(vals.tST);
+    div.querySelector('.e-tOT').value = blank0(vals.tOT);
+    div.querySelector('.x').addEventListener('click',function(){ div.remove(); recalcEmp(); draftSoon(); });
+    div.querySelectorAll('input').forEach(function(i){ i.addEventListener('input',function(){ recalcEmp(); draftSoon(); }); });
+    return div;
+  }
+  function addEmp(name, vals){ $('empList').appendChild(empCard(name,vals)); recalcEmp(); }
+  $('addEmp').addEventListener('click',function(){ addEmp(); });
+
+  function employees(){
+    return Array.prototype.map.call(document.querySelectorAll('#empList .emp'),function(div){
+      function num(sel){ return Number(div.querySelector(sel).value||0); }
+      return { name:div.querySelector('.e-name').value.trim(),
+        iST:num('.e-iST'), iOT:num('.e-iOT'), tST:num('.e-tST'), tOT:num('.e-tOT') };
+    }).filter(function(e){ return e.name; });
+  }
+  function recalcEmp(){
+    var total=0;
+    Array.prototype.forEach.call(document.querySelectorAll('#empList .emp'),function(div){
+      function num(sel){ return Number(div.querySelector(sel).value||0); }
+      total += num('.e-iST')+num('.e-iOT')+num('.e-tST')+num('.e-tOT');
+    });
+    total = round2(total);
+    $('jobTotal').textContent=total;
+    $('stickyTotal').textContent=total;
+  }
+
+  function makeReportId(s){
+    return [s.date||todayISO(), (s.tag||'').trim(), (s.wo||'').trim()].join('|');
+  }
+
+  function collect(){
+    var s = {
+      date:$('f-date').value, day:$('f-day').value,
+      tag:$('f-tag').value.trim(), wo:$('f-wo').value.trim(), vista:$('f-vista').value.trim(),
+      bldg:$('f-bldg').value.trim(), co:$('f-co').value.trim(),
+      insul:insulRows(),
+      pvc:jacketRows('jacketPvcList'), alum:jacketRows('jacketAlumList'), ss:jacketRows('jacketSsList'),
+      fittings:fittingsRows(),
+      tape:Number($('f-tape').value||0),
+      caulkWhite:Number($('f-caulk-white').value||0), caulkAlum:Number($('f-caulk-alum').value||0),
+      misc:$('f-misc').value,
+      employees:employees(),
+      notes:$('f-notes').value, complete:segComplete.get(), name:$('f-name').value.trim(),
+      totalHrs:Number($('jobTotal').textContent||0), savedAt:Date.now()
+    };
+    s.id = makeReportId(s);
+    return s;
+  }
+
+  function applyQtyRows(listId, rows){
+    var map={}; (rows||[]).forEach(function(r){ map[r.size]=r; });
+    Array.prototype.forEach.call(document.querySelectorAll('#'+listId+' .qrow'),function(row){
+      var r=map[row.dataset.size];
+      var inp=row.querySelector('.q-lf'); if(inp) inp.value=r?blank0(r.lf):'';
+      var bd=row.querySelector('.q-bands'); if(bd) bd.value=r?blank0(r.bands):'';
+    });
+  }
+  function applyFittings(rows){
+    var map={}; (rows||[]).forEach(function(r){ map[r.size]=r; });
+    Array.prototype.forEach.call(document.querySelectorAll('#fitList .qrow'),function(row){
+      var r=map[row.dataset.size];
+      row.querySelector('.q-ec').value=r?blank0(r.ec):'';
+      row.querySelector('.q-90').value=r?blank0(r.n90):'';
+      row.querySelector('.q-45').value=r?blank0(r.n45):'';
+    });
+  }
+  function applyInsul(rows){
+    resetInsulState();
+    var firstThick = null;
+    (rows || []).forEach(function(r){
+      var t = (r.thick && THICKNESSES.indexOf(r.thick) >= 0) ? r.thick : '1-1/2';
+      var m = rowMats(r);
+      if(Object.keys(m).length){
+        if(!firstThick) firstThick = t;
+        insulState[t][r.size] = m;
+      }
+    });
+    activeThick = firstThick || settings.defaultThick;
+    renderInsulGrid();
+  }
+  function apply(s){
+    if(!s) return;
+    if(s.date){ $('f-date').value=s.date; setDay(); }
+    $('f-tag').value=s.tag||''; $('f-wo').value=s.wo||''; $('f-vista').value=s.vista||'';
+    $('f-bldg').value=s.bldg||''; $('f-co').value=s.co||'';
+    updateJobIdPreview();
+    applyInsul(s.insul);
+    applyQtyRows('jacketPvcList', s.pvc);
+    applyQtyRows('jacketAlumList', s.alum);
+    applyQtyRows('jacketSsList', s.ss);
+    if(s.ss && s.ss.length) $('jacketSsWrap').style.display = 'block';
+    applyFittings(s.fittings);
+    $('f-tape').value=blank0(s.tape);
+    $('f-caulk-white').value=blank0(s.caulkWhite); $('f-caulk-alum').value=blank0(s.caulkAlum);
+    $('f-misc').value = miscToText(s.misc);
+    $('empList').innerHTML='';
+    (s.employees||[]).forEach(function(e){ addEmp(e.name,{iST:e.iST,iOT:e.iOT,tST:e.tST,tOT:e.tOT}); });
+    $('f-notes').value=s.notes||'';
+    if(s.complete) segComplete.set(s.complete);
+    $('f-name').value=s.name||'';
+    recalcEmp();
+  }
+
+  function draftSoon(){ clearTimeout(draftT); draftT=setTimeout(function(){ save(LS_DRAFT, collect()); },600); }
+  document.querySelector('#view-report').addEventListener('input', function(){ updateJobIdPreview(); draftSoon(); });
+  $('f-date').addEventListener('change',function(){ setDay(); draftSoon(); });
+
+  function freshReport(){
+    $('f-date').value=todayISO(); setDay();
+    $('f-tag').value=settings.tag; $('f-wo').value=settings.wo; $('f-vista').value=settings.vista;
+    $('f-bldg').value=settings.bldg; $('f-co').value=settings.co;
+    updateJobIdPreview();
+    resetInsulState();
+    activeThick = settings.defaultThick;
+    renderInsulGrid();
+    applyQtyRows('jacketPvcList',[]);
+    applyQtyRows('jacketAlumList',[]);
+    applyQtyRows('jacketSsList',[]);
+    $('jacketSsWrap').style.display = settings.enableSS ? 'block' : 'none';
+    applyFittings([]);
+    $('f-tape').value=''; $('f-caulk-white').value=''; $('f-caulk-alum').value='';
+    $('f-misc').value='';
+    $('empList').innerHTML='';
+    settings.roster.forEach(function(n){ addEmp(n); });
+    $('f-notes').value='';
+    segComplete.set('No');
+    $('f-name').value=settings.submitter || '';
+    recalcEmp();
+    save(LS_DRAFT, null);
+  }
+
+  function flash(msg, elId){
+    var s=$(elId || 'status');
+    s.textContent=msg; s.style.display='block';
+    setTimeout(function(){ s.style.display='none'; },3000);
+  }
+
+  function validate(){
+    var missing=[];
+    if(!$('f-date').value) missing.push('Date');
+    if(!$('f-name').value.trim()) missing.push('Submitted by');
+    if(employees().length===0) missing.push('At least one crew member');
+    if(missing.length){
+      $('err').style.display='block';
+      $('errList').textContent=missing.join(', ');
+      return false;
+    }
+    $('err').style.display='none';
+    return true;
+  }
+
+  function upsertHistory(s){
+    var idx = -1;
+    for(var i=0;i<historyLogs.length;i++){
+      if(historyLogs[i].id === s.id){ idx = i; break; }
+    }
+    if(idx >= 0) historyLogs[idx] = s;
+    else historyLogs.push(s);
+    historyLogs.sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+    save(LS_HISTORY, historyLogs);
+    updateBranding();
+  }
+
+  function summary(s){
+    var L=[];
+    L.push((settings.companyName || DEFAULTS.companyName).toUpperCase() + ' — DAILY WORK REPORT');
+    L.push('Date: '+s.date+' ('+s.day+')');
+    var ids=[];
+    if(s.tag) ids.push('Tag: '+s.tag);
+    if(s.wo) ids.push('WO: '+s.wo);
+    if(s.vista) ids.push('Job/Vista: '+s.vista);
+    if(ids.length) L.push(ids.join(' | '));
+    var loc=[];
+    if(s.bldg) loc.push('Building: '+s.bldg);
+    if(s.co) loc.push('Customer: '+s.co);
+    if(loc.length) L.push(loc.join(' | '));
+    L.push('');
+    L.push('TOTAL JOB HOURS: '+s.totalHrs);
+    L.push('');
+    if(s.insul && s.insul.length){
+      L.push('INSULATION (LF):');
+      s.insul.forEach(function(r){
+        var m = rowMats(r);
+        var parts = Object.keys(m).map(function(c){ return c + ' ' + m[c] + ' LF'; });
+        if(parts.length){
+          var th = r.thick || '1-1/2';
+          L.push('- '+r.size+' x '+th+': '+parts.join(', '));
+        }
+      });
+      L.push('');
+    }
+    if(s.pvc && s.pvc.length){
+      L.push('JACKETING .030 PVC:');
+      s.pvc.forEach(function(r){ L.push('- '+jacketLabel(r.size)+': '+r.lf+' LF, bands '+r.bands); });
+      L.push('');
+    }
+    if(s.alum && s.alum.length){
+      L.push('JACKETING ALUMINUM:');
+      s.alum.forEach(function(r){ L.push('- '+jacketLabel(r.size)+': '+r.lf+' LF, bands '+r.bands); });
+      L.push('');
+    }
+    if(s.ss && s.ss.length){
+      L.push('JACKETING STAINLESS STEEL (SS):');
+      s.ss.forEach(function(r){ L.push('- '+jacketLabel(r.size)+': '+r.lf+' LF, bands '+r.bands); });
+      L.push('');
+    }
+    if(s.fittings && s.fittings.length){
+      L.push('PVC FITTINGS (qty):');
+      s.fittings.forEach(function(r){
+        var parts=[];
+        if(r.ec>0) parts.push('EC x'+r.ec);
+        if(r.n90>0) parts.push('90s x'+r.n90);
+        if(r.n45>0) parts.push('45s x'+r.n45);
+        L.push('- '+r.size+': '+parts.join(', '));
+      });
+      L.push('');
+    }
+    var sun=[];
+    if(s.tape>0) sun.push('Filament tape x'+s.tape);
+    if(s.caulkWhite>0) sun.push('Caulk white x'+s.caulkWhite);
+    if(s.caulkAlum>0) sun.push('Caulk alum 732 x'+s.caulkAlum);
+    if(sun.length){ L.push('Sundries: '+sun.join(', ')); L.push(''); }
+    var miscText=miscToText(s.misc).trim();
+    if(miscText){
+      L.push('MISC / SPECIAL SIZES:');
+      L.push(miscText);
+      L.push('');
+    }
+    L.push('CREW HOURS (Install ST/OT | Travel ST/OT):');
+    (s.employees||[]).forEach(function(e){
+      var t=round2(e.iST+e.iOT+e.tST+e.tOT);
+      if(t>0) L.push('- '+e.name+': Install '+e.iST+'/'+e.iOT+' | Travel '+e.tST+'/'+e.tOT+' = '+t+' hrs');
+    });
+    if(s.notes){ L.push(''); L.push('NOTES:'); L.push(s.notes); }
+    L.push('');
+    L.push('Complete: '+s.complete+' | Submitted by: '+s.name);
+    return L.join('\n');
+  }
+
+  /* Report actions */
+  function fallbackCopy(t){
+    var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand('copy');flash('Summary copied.');}catch(e){flash('Copy failed — select manually.');}
+    ta.remove();
+  }
+
+  $('btnSaveLog').addEventListener('click', function(){
+    if(!validate()) return;
+    var s = collect();
+    upsertHistory(s);
+    flash('Saved to Running Tally Log (' + s.date + ').');
+  });
+
+  $('btnCopy').addEventListener('click',function(){
+    var t=summary(collect());
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){flash('Summary copied.');},function(){fallbackCopy(t);});
+    } else fallbackCopy(t);
+  });
+
+  $('btnEmail').addEventListener('click',function(){
+    if(!validate()) return;
+    var s=collect();
+    upsertHistory(s);
+    var subj=(settings.companyName || 'Daily Report')+' — '+s.date+(s.tag?' — Tag '+s.tag:'');
+    var body=summary(s);
+    var to=(settings.recipientEmail || '').trim();
+    var toHref=/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(to) ? to : encodeURIComponent(to);
+    var mailto='mailto:'+toHref+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+    try {
+      var a=document.createElement('a');
+      a.href=mailto; a.target='_blank';
+      document.body.appendChild(a); a.click(); a.remove();
+      flash('Saved to log & opening email…');
+    } catch(e) {
+      fallbackCopy(body);
+      flash('Saved to log. Email blocked — summary copied.');
+    }
+  });
+
+  $('btnClear').addEventListener('click',function(){
+    var ok = false;
+    try { ok = window.confirm('Clear this report for the next day?\n\nSaved reports stay in Tally & Export. Your crew roster and job defaults stay.') === true; } catch(e){ ok = false; }
+    if(!ok) return;
+    freshReport();
+    flash('Form cleared for next day.');
+  });
+
+  $('btnTxt').addEventListener('click',function(){
+    if(!validate()) return;
+    var s = collect();
+    upsertHistory(s);
+    var blob=new Blob([summary(s)],{type:'text/plain'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='daily-report-'+s.date+(s.tag?'-tag-'+s.tag:'')+'.txt';
+    a.click();
+    flash('Saved to log & downloaded .txt');
+  });
+
+  var detailsState=null;
+  function openDetailsForPrint(){
+    if(detailsState) return;
+    detailsState=[];
+    Array.prototype.forEach.call(document.querySelectorAll('#view-report details'), function(d){
+      detailsState.push({el:d, open:d.open});
+      d.open=true;
+    });
+  }
+  function restoreDetailsAfterPrint(){
+    if(!detailsState) return;
+    detailsState.forEach(function(s){ s.el.open=s.open; });
+    detailsState=null;
+  }
+  window.addEventListener('beforeprint', openDetailsForPrint);
+  window.addEventListener('afterprint', restoreDetailsAfterPrint);
+  $('btnPrint').addEventListener('click',function(){
+    if(!validate()) return;
+    upsertHistory(collect());
+    openDetailsForPrint();
+    window.print();
+  });
+
+  /* ============ TALLY & EXPORT ============ */
+  function getFilteredLogs(){
+    var p = segPeriod.get();
+    var tagFilter = $('t-tag').value;
+    var now = new Date();
+    var startStr = '', endStr = '';
+
+    if(p === 'week'){
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var diff = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - diff);
+      startStr = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      endStr = '9999-12-31';
+    } else if(p === 'month'){
+      startStr = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
+      endStr = '9999-12-31';
+    } else if(p === 'custom'){
+      startStr = $('t-from').value || '0000-01-01';
+      endStr = $('t-to').value || '9999-12-31';
+    }
+
+    return historyLogs.filter(function(r){
+      if(startStr && r.date && (r.date < startStr || r.date > endStr)) return false;
+      if(tagFilter !== '__ALL__'){
+        var key = (r.tag || '(No Tag)') + (r.wo ? ' / WO ' + r.wo : '');
+        if(key !== tagFilter) return false;
+      }
+      return true;
+    });
+  }
+
+  function populateTagDropdown(){
+    var sel = $('t-tag');
+    var cur = sel.value;
+    var seen = {};
+    var opts = ['<option value="__ALL__">All Tags / Work Orders</option>'];
+    historyLogs.forEach(function(r){
+      var key = (r.tag || '(No Tag)') + (r.wo ? ' / WO ' + r.wo : '');
+      if(!seen[key]){
+        seen[key] = true;
+        opts.push('<option value="' + esc(key) + '">' + esc(key) + (r.co ? ' — ' + esc(r.co) : '') + '</option>');
+      }
+    });
+    sel.innerHTML = opts.join('');
+    if(seen[cur]) sel.value = cur;
+    else sel.value = '__ALL__';
+  }
+
+  function aggregateLogs(logs){
+    var agg = {
+      reports: logs.length,
+      daysMap: {},
+      totalHrs: 0, iST: 0, iOT: 0, tST: 0, tOT: 0,
+      insulTotal: 0,
+      matTotals: {},  /* code -> total LF */
+      jacketLf: 0, bands: 0,
+      crew: {},
+      insul: {},      /* "size|thick" -> {size,thick,mats:{},tot} */
+      pvc: {},
+      alum: {},
+      ss: {},
+      fittings: {},
+      tape: 0, caulkWhite: 0, caulkAlum: 0,
+      misc: []
+    };
+
+    logs.forEach(function(r){
+      if(r.date) agg.daysMap[r.date] = true;
+      (r.employees || []).forEach(function(e){
+        var iST=Number(e.iST||0), iOT=Number(e.iOT||0), tST=Number(e.tST||0), tOT=Number(e.tOT||0);
+        var tot = iST + iOT + tST + tOT;
+        if(tot <= 0) return;
+        agg.iST += iST; agg.iOT += iOT; agg.tST += tST; agg.tOT += tOT; agg.totalHrs += tot;
+        if(!agg.crew[e.name]) agg.crew[e.name] = { name: e.name, iST:0, iOT:0, tST:0, tOT:0, tot:0 };
+        agg.crew[e.name].iST += iST; agg.crew[e.name].iOT += iOT;
+        agg.crew[e.name].tST += tST; agg.crew[e.name].tOT += tOT;
+        agg.crew[e.name].tot += tot;
+      });
+      (r.insul || []).forEach(function(x){
+        var th = x.thick || '1-1/2';
+        var k = x.size + '|' + th;
+        var m = rowMats(x);
+        if(!agg.insul[k]) agg.insul[k] = { size: x.size, thick: th, mats: {}, tot: 0 };
+        Object.keys(m).forEach(function(c){
+          var v = Number(m[c]||0);
+          if(v > 0){
+            agg.insul[k].mats[c] = (agg.insul[k].mats[c] || 0) + v;
+            agg.insul[k].tot += v;
+            agg.matTotals[c] = (agg.matTotals[c] || 0) + v;
+            agg.insulTotal += v;
+          }
+        });
+      });
+      function addJacket(arr, target){
+        (arr || []).forEach(function(x){
+          var k = jacketLabel(x.size);
+          if(!target[k]) target[k] = { size: k, lf: 0, bands: 0 };
+          target[k].lf += Number(x.lf||0); target[k].bands += Number(x.bands||0);
+          agg.jacketLf += Number(x.lf||0); agg.bands += Number(x.bands||0);
+        });
+      }
+      addJacket(r.pvc, agg.pvc);
+      addJacket(r.alum, agg.alum);
+      addJacket(r.ss, agg.ss);
+      (r.fittings || []).forEach(function(x){
+        if(!agg.fittings[x.size]) agg.fittings[x.size] = { size: x.size, ec:0, n90:0, n45:0 };
+        agg.fittings[x.size].ec += Number(x.ec||0);
+        agg.fittings[x.size].n90 += Number(x.n90||0);
+        agg.fittings[x.size].n45 += Number(x.n45||0);
+      });
+      agg.tape += Number(r.tape||0);
+      agg.caulkWhite += Number(r.caulkWhite||0);
+      agg.caulkAlum += Number(r.caulkAlum||0);
+      var mt = miscToText(r.misc).trim();
+      if(mt) agg.misc.push({ date: r.date, tag: r.tag || '', text: mt });
+    });
+
+    agg.days = Object.keys(agg.daysMap).length;
+    agg.totalHrs = round2(agg.totalHrs);
+    agg.insulTotal = round2(agg.insulTotal);
+    agg.iST = round2(agg.iST); agg.iOT = round2(agg.iOT);
+    agg.tST = round2(agg.tST); agg.tOT = round2(agg.tOT);
+    agg.matCols = Object.keys(agg.matTotals);
+    return agg;
+  }
+
+  function renderTally(){
+    populateTagDropdown();
+    var logs = getFilteredLogs();
+    var agg = aggregateLogs(logs);
+
+    $('k-count').textContent = agg.reports;
+    $('k-days').textContent = agg.days + (agg.days === 1 ? ' day' : ' days');
+    $('k-hrs').textContent = agg.totalHrs;
+    $('k-hrs-split').textContent = 'ST ' + round2(agg.iST + agg.tST) + ' / OT ' + round2(agg.iOT + agg.tOT);
+    $('k-insul').textContent = agg.insulTotal;
+    $('k-insul-split').textContent = agg.matCols.length
+      ? agg.matCols.map(function(c){ return c + ' ' + round2(agg.matTotals[c]); }).join(' / ')
+      : 'No LF logged';
+    $('k-jacket').textContent = round2(agg.jacketLf);
+    $('k-bands').textContent = agg.bands + ' bands';
+
+    var html = [];
+    if(!logs.length){
+      html.push('<div class="empty-box">No reports match this filter yet.<br>Save a shift on the Report tab or click <strong>Load 3 Sample Shifts</strong> below to preview.</div>');
+    } else {
+      var crewArr = Object.keys(agg.crew).map(function(k){ return agg.crew[k]; }).sort(function(a,b){ return b.tot - a.tot; });
+      if(crewArr.length){
+        html.push('<h3 style="margin:8px 0 2px;font-size:14px">Crew Hours</h3>');
+        html.push('<table class="tally"><thead><tr><th>Worker</th><th class="num">Inst ST/OT</th><th class="num">Trav ST/OT</th><th class="num">Total</th></tr></thead><tbody>');
+        crewArr.forEach(function(c){
+          html.push('<tr><td>'+esc(c.name)+'</td><td class="num">'+round2(c.iST)+'/'+round2(c.iOT)+'</td><td class="num">'+round2(c.tST)+'/'+round2(c.tOT)+'</td><td class="num"><strong>'+round2(c.tot)+'</strong></td></tr>');
+        });
+        html.push('</tbody></table>');
+      }
+
+      var insulArr = Object.keys(agg.insul).map(function(k){ return agg.insul[k]; }).sort(function(a,b){
+        return (THICKNESSES.indexOf(a.thick) - THICKNESSES.indexOf(b.thick)) || (INSUL_SIZES.indexOf(a.size) - INSUL_SIZES.indexOf(b.size));
+      });
+      if(insulArr.length){
+        var cols = agg.matCols.length ? agg.matCols : ['PI', 'MW'];
+        html.push('<h3 style="margin:14px 0 2px;font-size:14px">Insulation (LF)</h3>');
+        html.push('<div class="insul-scroll"><table class="tally"><thead><tr><th>Pipe × Thick</th>' +
+          cols.map(function(c){ return '<th class="num">'+esc(c)+'</th>'; }).join('') +
+          '<th class="num">Total</th></tr></thead><tbody>');
+        insulArr.forEach(function(r){
+          html.push('<tr><td>'+esc(r.size)+' × '+esc(r.thick)+'&Prime;</td>' +
+            cols.map(function(c){ return '<td class="num">'+round2(r.mats[c]||0)+'</td>'; }).join('') +
+            '<td class="num"><strong>'+round2(r.tot)+'</strong></td></tr>');
+        });
+        html.push('</tbody></table></div>');
+      }
+
+      var pvcArr = Object.keys(agg.pvc).map(function(k){ return agg.pvc[k]; });
+      var alumArr = Object.keys(agg.alum).map(function(k){ return agg.alum[k]; });
+      var ssArr = Object.keys(agg.ss).map(function(k){ return agg.ss[k]; });
+      if(pvcArr.length || alumArr.length || ssArr.length){
+        html.push('<h3 style="margin:14px 0 2px;font-size:14px">Jacketing (LF &amp; Bands)</h3>');
+        html.push('<table class="tally"><thead><tr><th>Type / OD</th><th class="num">LF</th><th class="num">Bands</th></tr></thead><tbody>');
+        pvcArr.forEach(function(r){ html.push('<tr><td>.030 PVC — '+esc(r.size)+'</td><td class="num">'+round2(r.lf)+'</td><td class="num">'+r.bands+'</td></tr>'); });
+        alumArr.forEach(function(r){ html.push('<tr><td>Aluminum — '+esc(r.size)+'</td><td class="num">'+round2(r.lf)+'</td><td class="num">'+r.bands+'</td></tr>'); });
+        ssArr.forEach(function(r){ html.push('<tr><td>Stainless Steel — '+esc(r.size)+'</td><td class="num">'+round2(r.lf)+'</td><td class="num">'+r.bands+'</td></tr>'); });
+        html.push('</tbody></table>');
+      }
+
+      var fitArr = Object.keys(agg.fittings).map(function(k){ return agg.fittings[k]; });
+      if(fitArr.length){
+        html.push('<h3 style="margin:14px 0 2px;font-size:14px">PVC Fittings (Qty)</h3>');
+        html.push('<table class="tally"><thead><tr><th>Size</th><th class="num">End Caps</th><th class="num">90s</th><th class="num">45s</th></tr></thead><tbody>');
+        fitArr.forEach(function(r){ html.push('<tr><td>'+esc(r.size)+'</td><td class="num">'+r.ec+'</td><td class="num">'+r.n90+'</td><td class="num">'+r.n45+'</td></tr>'); });
+        html.push('</tbody></table>');
+      }
+
+      if(agg.tape || agg.caulkWhite || agg.caulkAlum){
+        html.push('<h3 style="margin:14px 0 2px;font-size:14px">Sundries</h3>');
+        html.push('<table class="tally"><tbody>');
+        if(agg.tape) html.push('<tr><td>Filament tape</td><td class="num"><strong>'+agg.tape+'</strong></td></tr>');
+        if(agg.caulkWhite) html.push('<tr><td>Caulk — White (tubes)</td><td class="num"><strong>'+agg.caulkWhite+'</strong></td></tr>');
+        if(agg.caulkAlum) html.push('<tr><td>Caulk — Alum 732 (tubes)</td><td class="num"><strong>'+agg.caulkAlum+'</strong></td></tr>');
+        html.push('</tbody></table>');
+      }
+
+      if(agg.misc.length){
+        html.push('<h3 style="margin:14px 0 2px;font-size:14px">Misc / Special Sizes</h3>');
+        agg.misc.forEach(function(m){
+          html.push('<div style="font-size:13px;padding:6px 0;border-bottom:1px solid #eee"><strong>'+esc(m.date)+(m.tag?' (Tag '+esc(m.tag)+')':'')+':</strong> '+esc(m.text).replace(/\n/g,' • ')+'</div>');
+        });
+      }
+    }
+    $('tallyTables').innerHTML = html.join('');
+
+    /* History list */
+    var hBox = $('historyList');
+    if(!historyLogs.length){
+      hBox.innerHTML = '<div class="empty-box">No saved reports yet.</div>';
+    } else {
+      hBox.innerHTML = historyLogs.map(function(r, idx){
+        var tagTxt = [r.tag ? 'Tag '+r.tag : '', r.wo ? 'WO '+r.wo : '', r.co || ''].filter(Boolean).join(' • ');
+        return '<div class="hist-item">' +
+          '<div class="hist-meta"><strong>' + esc(r.date) + ' (' + esc(r.day||'') + ') — ' + round2(r.totalHrs) + ' hrs</strong>' +
+          '<span>' + esc(tagTxt || 'No job IDs') + ' • ' + esc(r.name || '—') + '</span></div>' +
+          '<div class="hist-actions">' +
+            '<button type="button" class="btn ghost sm" data-load="' + idx + '">Open</button>' +
+            '<button type="button" class="btn danger sm" data-del="' + idx + '">Del</button>' +
+          '</div></div>';
+      }).join('');
+    }
+  }
+
+  $('t-tag').addEventListener('change', renderTally);
+  $('t-from').addEventListener('change', renderTally);
+  $('t-to').addEventListener('change', renderTally);
+
+  $('historyList').addEventListener('click', function(e){
+    var loadBtn = e.target.closest('button[data-load]');
+    var delBtn = e.target.closest('button[data-del]');
+    if(loadBtn){
+      var r = historyLogs[Number(loadBtn.dataset.load)];
+      if(r){
+        apply(r);
+        switchTab('report');
+        flash('Loaded shift ' + r.date + ' into editor.');
+      }
+    } else if(delBtn){
+      var idx = Number(delBtn.dataset.del);
+      if(window.confirm('Delete saved report for ' + historyLogs[idx].date + '?')){
+        historyLogs.splice(idx, 1);
+        save(LS_HISTORY, historyLogs);
+        updateBranding();
+        renderTally();
+      }
+    }
+  });
+
+  function reportJacketTotals(r){
+    var all = (r.pvc||[]).concat(r.alum||[], r.ss||[]);
+    return {
+      lf: round2(all.reduce(function(a,x){ return a + Number(x.lf||0); }, 0)),
+      bands: all.reduce(function(a,x){ return a + Number(x.bands||0); }, 0)
+    };
+  }
+
+  /* Excel (.xlsx) 3-tab export */
+  $('btnExportXlsx').addEventListener('click', function(){
+    var logs = getFilteredLogs();
+    if(!logs.length){ flash('No reports in current filter to export.', 'tallyStatus'); return; }
+    var agg = aggregateLogs(logs);
+    var tagLabel = $('t-tag').value === '__ALL__' ? 'All Tags' : $('t-tag').value;
+    var matCols = agg.matCols.length ? agg.matCols : ['PI', 'MW'];
+    var headerWidth = Math.max(4, matCols.length + 2);
+    var titleRow = [{v: (settings.companyName || 'INSULATION FIELD REPORT') + ' — T&M BILLING TALLY', s: 1}];
+    for(var ti=1; ti<headerWidth; ti++) titleRow.push({v:'', s:1});
+
+    var insulHeader = [{v:'INSULATION (LF)', s:2}];
+    matCols.forEach(function(c){ insulHeader.push({v: c + ' (LF)', s:2}); });
+    insulHeader.push({v:'Total (LF)', s:2});
+
+    /* Sheet 1: Billing Summary */
+    var s1 = [
+      titleRow,
+      ['Filter / Job:', tagLabel, 'Reports:', agg.reports],
+      ['Total Hours:', agg.totalHrs, 'Install ST / OT:', agg.iST + ' / ' + agg.iOT],
+      ['Travel ST / OT:', agg.tST + ' / ' + agg.tOT, 'Total Insul LF:', agg.insulTotal],
+      ['Total Jacketing LF:', round2(agg.jacketLf), 'Total Bands:', agg.bands],
+      [],
+      insulHeader
+    ];
+    Object.keys(agg.insul).map(function(k){ return agg.insul[k]; }).forEach(function(r){
+      var row = [r.size + ' x ' + r.thick + '"'];
+      matCols.forEach(function(c){ row.push(round2(r.mats[c]||0)); });
+      row.push(round2(r.tot));
+      s1.push(row);
+    });
+    s1.push([], [{v:'JACKETING (LF & BANDS)', s:2}, {v:'Type', s:2}, {v:'LF', s:2}, {v:'Bands', s:2}]);
+    Object.keys(agg.pvc).map(function(k){ return agg.pvc[k]; }).forEach(function(r){
+      s1.push([r.size, '.030 PVC', round2(r.lf), r.bands]);
+    });
+    Object.keys(agg.alum).map(function(k){ return agg.alum[k]; }).forEach(function(r){
+      s1.push([r.size, 'Aluminum', round2(r.lf), r.bands]);
+    });
+    Object.keys(agg.ss).map(function(k){ return agg.ss[k]; }).forEach(function(r){
+      s1.push([r.size, 'Stainless Steel', round2(r.lf), r.bands]);
+    });
+    s1.push([], [{v:'PVC FITTINGS (QTY)', s:2}, {v:'End Caps', s:2}, {v:'90s', s:2}, {v:'45s', s:2}]);
+    Object.keys(agg.fittings).map(function(k){ return agg.fittings[k]; }).forEach(function(r){
+      s1.push([r.size, r.ec, r.n90, r.n45]);
+    });
+    s1.push([], [{v:'SUNDRIES', s:2}, {v:'Qty', s:2}, {v:'', s:2}, {v:'', s:2}]);
+    if(agg.tape) s1.push(['Filament tape', agg.tape]);
+    if(agg.caulkWhite) s1.push(['Caulk — White (tubes)', agg.caulkWhite]);
+    if(agg.caulkAlum) s1.push(['Caulk — Alum 732 (tubes)', agg.caulkAlum]);
+    if(agg.misc.length){
+      s1.push([], [{v:'MISC / SPECIAL SIZES', s:2}, {v:'Date', s:2}, {v:'Tag', s:2}, {v:'Details', s:2}]);
+      agg.misc.forEach(function(m){ s1.push(['Misc', m.date, m.tag, m.text.replace(/\n/g, ' | ')]); });
+    }
+
+    /* Sheet 2: Crew Hours */
+    var s2 = [[
+      {v:'Worker', s:1}, {v:'Install ST', s:1}, {v:'Install OT', s:1},
+      {v:'Travel ST', s:1}, {v:'Travel OT', s:1}, {v:'Total Hours', s:1}
+    ]];
+    Object.keys(agg.crew).map(function(k){ return agg.crew[k]; }).sort(function(a,b){ return b.tot - a.tot; }).forEach(function(c){
+      s2.push([c.name, round2(c.iST), round2(c.iOT), round2(c.tST), round2(c.tOT), round2(c.tot)]);
+    });
+    s2.push([
+      {v:'TOTAL', s:3}, {v:agg.iST, s:3}, {v:agg.iOT, s:3},
+      {v:agg.tST, s:3}, {v:agg.tOT, s:3}, {v:agg.totalHrs, s:3}
+    ]);
+
+    /* Sheet 3: Daily Log */
+    var s3 = [[
+      {v:'Date', s:1}, {v:'Day', s:1}, {v:'Tag', s:1}, {v:'WO', s:1}, {v:'Job/Vista', s:1},
+      {v:'Building', s:1}, {v:'Customer', s:1}, {v:'Total Hrs', s:1}, {v:'Insul LF', s:1},
+      {v:'Jacket LF', s:1}, {v:'Bands', s:1}, {v:'Complete', s:1}, {v:'Submitted By', s:1}, {v:'Notes', s:1}
+    ]];
+    logs.slice().reverse().forEach(function(r){
+      var j = reportJacketTotals(r);
+      s3.push([
+        r.date, r.day||'', r.tag||'', r.wo||'', r.vista||'', r.bldg||'', r.co||'',
+        round2(r.totalHrs), insulTotalLf(r.insul), j.lf, j.bands, r.complete||'No', r.name||'', (r.notes||'').replace(/\n/g,' ')
+      ]);
+    });
+
+    var fname = 'insulation-billing-tally-' + todayISO() + '.xlsx';
+    window.XlsxExport.downloadWorkbook(fname, [
+      { name: 'Billing Summary', rows: s1 },
+      { name: 'Crew Hours', rows: s2 },
+      { name: 'Daily Log', rows: s3 }
+    ]);
+    flash('Downloaded ' + fname + ' (3 tabs).', 'tallyStatus');
+  });
+
+  /* CSV export */
+  $('btnExportCsv').addEventListener('click', function(){
+    var logs = getFilteredLogs();
+    if(!logs.length){ flash('No reports to export.', 'tallyStatus'); return; }
+    function csvEsc(v){ var s=String(v==null?'':v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+    var rows = [['Date','Tag','WO','Job/Vista','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Complete','Submitted By','Notes']];
+    logs.slice().reverse().forEach(function(r){
+      var j = reportJacketTotals(r);
+      rows.push([r.date, r.tag, r.wo, r.vista, r.bldg, r.co, round2(r.totalHrs), insulTotalLf(r.insul), j.lf, j.bands, r.complete, r.name, (r.notes||'').replace(/\n/g,' ')]);
+    });
+    var csv = rows.map(function(row){ return row.map(csvEsc).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'insulation-daily-log-' + todayISO() + '.csv';
+    a.click();
+    flash('Downloaded CSV.', 'tallyStatus');
+  });
+
+  /* Optional Google Sheet sync */
+  $('btnSyncSheet').addEventListener('click', function(){
+    if(!settings.webhookUrl){
+      flash('Add a Google Apps Script Webhook URL in Setup first.', 'tallyStatus');
+      return;
+    }
+    var logs = getFilteredLogs();
+    if(!logs.length){ flash('No reports to sync.', 'tallyStatus'); return; }
+    var latest = logs[0];
+    var j = reportJacketTotals(latest);
+    var payload = {
+      date: latest.date, tag: latest.tag, wo: latest.wo, vista: latest.vista,
+      bldg: latest.bldg, co: latest.co, totalHrs: latest.totalHrs,
+      insulLf: insulTotalLf(latest.insul), jacketLf: j.lf, bands: j.bands,
+      name: latest.name, complete: latest.complete, notes: latest.notes
+    };
+    fetch(settings.webhookUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) })
+      .then(function(){ flash('Sent ' + latest.date + ' to Google Sheet.', 'tallyStatus'); })
+      .catch(function(){ flash('Offline or webhook unreachable — data is still safe locally.', 'tallyStatus'); });
+  });
+
+  /* Load 3 realistic generic sample shifts */
+  function loadSampleShifts(jumpToTally){
+    var d0 = todayISO();
+    var base = new Date(d0 + 'T12:00:00');
+    function offsetISO(days){
+      var d = new Date(base.getTime() + days * 86400000);
+      return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    }
+    var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    function dayName(iso){ return days[new Date(iso+'T12:00:00').getDay()]; }
+
+    var samples = [
+      {
+        date: offsetISO(-2), day: dayName(offsetISO(-2)),
+        tag: '41022', wo: '88410', vista: '2601104', bldg: 'Unit 3', co: 'Gulf Coast Chem',
+        insul: [{size:'2',thick:'1-1/2',mats:{PI:18}},{size:'4',thick:'2',mats:{PI:12,MW:6}}],
+        pvc: [{size:'5.5',lf:18,bands:20},{size:'8.5',lf:18,bands:22}],
+        alum: [], ss: [],
+        fittings: [{size:'#10',ec:2,n90:4,n45:0},{size:'#18',ec:2,n90:2,n45:0}],
+        tape: 2, caulkWhite: 1, caulkAlum: 0,
+        misc: '',
+        employees: [
+          {name:'Alex R.',iST:10,iOT:0,tST:0,tOT:0},
+          {name:'Sam T.',iST:10,iOT:0,tST:0,tOT:0}
+        ],
+        notes: 'North rack process lines 204 & 208', complete: 'No', name: 'Alex R.', totalHrs: 20, savedAt: Date.now()-200000
+      },
+      {
+        date: offsetISO(-1), day: dayName(offsetISO(-1)),
+        tag: '41022', wo: '88410', vista: '2601104', bldg: 'Unit 3', co: 'Gulf Coast Chem',
+        insul: [{size:'4',thick:'2',mats:{PI:24}},{size:'6',thick:'3',mats:{MW:15}}],
+        pvc: [{size:'8.5',lf:24,bands:28}],
+        alum: [{size:'12.5',lf:15,bands:18}],
+        ss: [],
+        fittings: [{size:'#18',ec:0,n90:3,n45:2}],
+        tape: 1, caulkWhite: 1, caulkAlum: 2,
+        misc: '6 x 4" Double-layer MW — 9 LF',
+        employees: [
+          {name:'Alex R.',iST:10,iOT:2,tST:0,tOT:0},
+          {name:'Sam T.',iST:10,iOT:2,tST:0,tOT:0},
+          {name:'Chris M.',iST:8,iOT:0,tST:1,tOT:0}
+        ],
+        notes: 'High-temp steam header 3rd deck', complete: 'No', name: 'Alex R.', totalHrs: 33, savedAt: Date.now()-100000
+      },
+      {
+        date: d0, day: dayName(d0),
+        tag: '41022', wo: '88410', vista: '2601104', bldg: 'Unit 3', co: 'Gulf Coast Chem',
+        insul: [{size:'2',thick:'1-1/2',mats:{PI:12}},{size:'8',thick:'2-1/2',mats:{PI:9}}],
+        pvc: [{size:'5.5',lf:12,bands:14},{size:'14.0',lf:9,bands:12}],
+        alum: [], ss: [],
+        fittings: [{size:'#10',ec:4,n90:2,n45:0}],
+        tape: 1, caulkWhite: 0, caulkAlum: 0,
+        misc: '',
+        employees: [
+          {name:'Alex R.',iST:8,iOT:0,tST:0,tOT:0},
+          {name:'Sam T.',iST:8,iOT:0,tST:0,tOT:0}
+        ],
+        notes: 'Tie-in punchlist complete', complete: 'Yes', name: 'Alex R.', totalHrs: 16, savedAt: Date.now()
+      }
+    ];
+    samples.forEach(function(s){ s.id = makeReportId(s); upsertHistory(s); });
+    if(jumpToTally) switchTab('tally');
+    else renderTally();
+    flash('Loaded 3 sample shifts (Tag 41022).', 'tallyStatus');
+  }
+
+  $('btnLoadSamples').addEventListener('click', function(){ loadSampleShifts(false); });
+  $('btnBannerDemo').addEventListener('click', function(){ loadSampleShifts(true); });
+  $('btnBannerDismiss').addEventListener('click', function(){
+    save(LS_BANNER, true);
+    updateDemoBanner();
+  });
+
+  /* Tabs */
+  function switchTab(viewName){
+    document.querySelectorAll('nav.tabs button').forEach(function(b){ b.classList.toggle('active', b.dataset.view === viewName); });
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+    $('view-'+viewName).classList.add('active');
+    $('hoursBar').style.display = (viewName === 'report') ? 'flex' : 'none';
+    if(viewName === 'tally') renderTally();
+  }
+  document.querySelectorAll('nav.tabs button').forEach(function(btn){
+    btn.addEventListener('click', function(){ switchTab(btn.dataset.view); });
+  });
+
+  /* Setup: build material chips */
+  (function buildMatChips(){
+    var box = $('s-mat-chips');
+    STANDARD_MATS.forEach(function(m){
+      var lbl = document.createElement('label');
+      lbl.className = 'mat-chip';
+      lbl.innerHTML = '<input type="checkbox" value="' + esc(m.code) + '"> ' + esc(m.label);
+      var cb = lbl.querySelector('input');
+      cb.addEventListener('change', function(){ lbl.classList.toggle('on', cb.checked); });
+      box.appendChild(lbl);
+    });
+    var ssCb = $('s-ss-jacket');
+    ssCb.addEventListener('change', function(){ $('s-ss-chip').classList.toggle('on', ssCb.checked); });
+  })();
+
+  function populateSetup(){
+    $('s-company').value = settings.companyName;
+    $('s-email').value = settings.recipientEmail;
+    $('s-thick').value = settings.defaultThick;
+    $('s-submitter').value = settings.submitter;
+    Array.prototype.forEach.call($('s-mat-chips').querySelectorAll('label.mat-chip'), function(lbl){
+      var cb = lbl.querySelector('input');
+      cb.checked = settings.materials.indexOf(cb.value) >= 0;
+      lbl.classList.toggle('on', cb.checked);
+    });
+    $('s-custom-mats').value = (settings.customMaterials || []).join(', ');
+    $('s-ss-jacket').checked = !!settings.enableSS;
+    $('s-ss-chip').classList.toggle('on', !!settings.enableSS);
+    $('s-roster').value = (settings.roster||[]).join('\n');
+    $('s-tag').value = settings.tag; $('s-wo').value = settings.wo;
+    $('s-vista').value = settings.vista; $('s-bldg').value = settings.bldg;
+    $('s-co').value = settings.co;
+    $('s-webhook').value = settings.webhookUrl;
+  }
+  populateSetup();
+
+  $('s-save').addEventListener('click',function(){
+    var chosenMats = [];
+    Array.prototype.forEach.call($('s-mat-chips').querySelectorAll('input:checked'), function(cb){
+      chosenMats.push(cb.value);
+    });
+    readCurrentInsulGridIntoState();
+    settings = normalizeSettings({
+      companyName: $('s-company').value.trim(),
+      recipientEmail: $('s-email').value.trim(),
+      defaultThick: $('s-thick').value,
+      submitter: $('s-submitter').value.trim(),
+      materials: chosenMats,
+      customMaterials: $('s-custom-mats').value,
+      enableSS: $('s-ss-jacket').checked,
+      roster: $('s-roster').value.split('\n'),
+      tag: $('s-tag').value.trim(),
+      wo: $('s-wo').value.trim(),
+      vista: $('s-vista').value.trim(),
+      bldg: $('s-bldg').value.trim(),
+      co: $('s-co').value.trim(),
+      webhookUrl: $('s-webhook').value.trim()
+    });
+    save(LS_SETTINGS, settings);
+    populateSetup();
+    updateBranding();
+    renderInsulGrid();
+    flash('Setup saved.', 's-status');
+  });
+
+  /* Backup & Restore */
+  $('btnBackupJson').addEventListener('click', function(){
+    var dump = { version: 4, exportedAt: new Date().toISOString(), settings: settings, history: historyLogs };
+    var blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'insulation-field-report-backup-' + todayISO() + '.json';
+    a.click();
+    flash('Backup downloaded.', 'backupStatus');
+  });
+  $('btnRestoreJson').addEventListener('click', function(){ $('restoreFile').click(); });
+  $('restoreFile').addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(reader.result);
+        if(data.settings){ settings = normalizeSettings(data.settings); save(LS_SETTINGS, settings); populateSetup(); }
+        if(Array.isArray(data.history)){ historyLogs = data.history; save(LS_HISTORY, historyLogs); }
+        updateBranding();
+        renderInsulGrid();
+        flash('Backup restored (' + historyLogs.length + ' reports).', 'backupStatus');
+      } catch(err){
+        flash('Invalid backup file.', 'backupStatus');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  /* Init */
+  updateBranding();
+  var draft = load(LS_DRAFT, null);
+  if(draft && draft.date){
+    if(draft.date !== todayISO()){
+      var keep = false;
+      try { keep = window.confirm('Draft from '+draft.date+': continue or clear?') === true; } catch(e){ keep = true; }
+      if(keep) apply(draft);
+      else freshReport();
+    } else {
+      apply(draft);
+    }
+  } else {
+    freshReport();
+  }
+  setDay();
+
+  if('serviceWorker' in navigator){
+    var hadController = !!navigator.serviceWorker.controller;
+    var refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if(!hadController){ hadController = true; return; }
+      if(refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
