@@ -152,14 +152,14 @@
       <details id="jobIdDetails">
         <summary>Job identifiers <span id="jobIdPreview" style="font-weight:400;color:var(--muted);font-size:13px"></span></summary>
         <div class="row">
-          <div><label class="f">Tag #</label><input type="text" id="f-tag" placeholder="e.g. 74614"></div>
-          <div><label class="f">WO #</label><input type="text" id="f-wo" placeholder="e.g. 117308"></div>
+          <div><label class="f">Tag #</label><input type="text" id="f-tag" placeholder="Optional"></div>
+          <div><label class="f">WO #</label><input type="text" id="f-wo" placeholder="Optional"></div>
         </div>
         <div class="row">
-          <div><label class="f">Job / Vista #</label><input type="text" id="f-vista" placeholder="e.g. 2600510"></div>
-          <div><label class="f">Building / Unit</label><input type="text" id="f-bldg" placeholder="e.g. Bldg 743"></div>
+          <div><label class="f">Job #</label><input type="text" id="f-vista" placeholder="Optional"></div>
+          <div><label class="f">Building / Unit</label><input type="text" id="f-bldg" placeholder="Optional"></div>
         </div>
-        <label class="f">Customer / Plant</label><input type="text" id="f-co" placeholder="e.g. Plant A">
+        <label class="f">Customer / Plant</label><input type="text" id="f-co" placeholder="Optional">
       </details>
     </section>
 
@@ -344,7 +344,7 @@
         <div><label class="f">WO #</label><input type="text" id="s-wo" placeholder="Optional"></div>
       </div>
       <div class="row">
-        <div><label class="f">Job / Vista #</label><input type="text" id="s-vista" placeholder="Optional"></div>
+        <div><label class="f">Job #</label><input type="text" id="s-vista" placeholder="Optional"></div>
         <div><label class="f">Building / Unit</label><input type="text" id="s-bldg" placeholder="Optional"></div>
       </div>
       <label class="f">Customer / Plant</label><input type="text" id="s-co" placeholder="Optional">
@@ -368,7 +368,7 @@
   var sheet = ss.getSheetByName('Daily Log') || ss.insertSheet('Daily Log');
   var d = JSON.parse(e.postData.contents);
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['Date','Tag','WO','Job/Vista','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Submitted By','Complete','Notes']);
+    sheet.appendRow(['Date','Tag','WO','Job #','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Submitted By','Complete','Notes']);
   }
   sheet.appendRow([d.date,d.tag,d.wo,d.vista,d.bldg,d.co,d.totalHrs,d.insulLf,d.jacketLf,d.bands,d.name,d.complete,d.notes]);
   return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
@@ -733,18 +733,12 @@
     div.innerHTML='<button type="button" class="x" aria-label="Remove">×</button>'+
       '<input type="text" class="e-name" placeholder="Name">'+
       '<div class="row" style="margin-top:6px">'+
-        '<div><label class="f" style="font-size:12px">Install ST</label><input type="number" class="e-iST" min="0" step="0.25"></div>'+
-        '<div><label class="f" style="font-size:12px">Install OT</label><input type="number" class="e-iOT" min="0" step="0.25"></div>'+
-      '</div>'+
-      '<div class="row">'+
-        '<div><label class="f" style="font-size:12px">Travel ST</label><input type="number" class="e-tST" min="0" step="0.25"></div>'+
-        '<div><label class="f" style="font-size:12px">Travel OT</label><input type="number" class="e-tOT" min="0" step="0.25"></div>'+
+        '<div><label class="f" style="font-size:12px">Regular (ST)</label><input type="number" class="e-iST" min="0" step="0.25"></div>'+
+        '<div><label class="f" style="font-size:12px">Overtime (OT)</label><input type="number" class="e-iOT" min="0" step="0.25"></div>'+
       '</div>';
     div.querySelector('.e-name').value = name || '';
     div.querySelector('.e-iST').value = blank0(vals.iST);
     div.querySelector('.e-iOT').value = blank0(vals.iOT);
-    div.querySelector('.e-tST').value = blank0(vals.tST);
-    div.querySelector('.e-tOT').value = blank0(vals.tOT);
     div.querySelector('.x').addEventListener('click',function(){ div.remove(); recalcEmp(); draftSoon(); });
     div.querySelectorAll('input').forEach(function(i){ i.addEventListener('input',function(){ recalcEmp(); draftSoon(); }); });
     return div;
@@ -756,14 +750,14 @@
     return Array.prototype.map.call(document.querySelectorAll('#empList .emp'),function(div){
       function num(sel){ return Number(div.querySelector(sel).value||0); }
       return { name:div.querySelector('.e-name').value.trim(),
-        iST:num('.e-iST'), iOT:num('.e-iOT'), tST:num('.e-tST'), tOT:num('.e-tOT') };
+        iST:num('.e-iST'), iOT:num('.e-iOT') };
     }).filter(function(e){ return e.name; });
   }
   function recalcEmp(){
     var total=0;
     Array.prototype.forEach.call(document.querySelectorAll('#empList .emp'),function(div){
       function num(sel){ return Number(div.querySelector(sel).value||0); }
-      total += num('.e-iST')+num('.e-iOT')+num('.e-tST')+num('.e-tOT');
+      total += num('.e-iST')+num('.e-iOT');
     });
     total = round2(total);
     $('jobTotal').textContent=total;
@@ -840,7 +834,7 @@
     $('f-caulk-white').value=blank0(s.caulkWhite); $('f-caulk-alum').value=blank0(s.caulkAlum);
     $('f-misc').value = miscToText(s.misc);
     $('empList').innerHTML='';
-    (s.employees||[]).forEach(function(e){ addEmp(e.name,{iST:e.iST,iOT:e.iOT,tST:e.tST,tOT:e.tOT}); });
+    (s.employees||[]).forEach(function(e){ addEmp(e.name,{iST:e.iST,iOT:e.iOT}); });
     $('f-notes').value=s.notes||'';
     if(s.complete) segComplete.set(s.complete);
     $('f-name').value=s.name||'';
@@ -914,7 +908,7 @@
     var ids=[];
     if(s.tag) ids.push('Tag: '+s.tag);
     if(s.wo) ids.push('WO: '+s.wo);
-    if(s.vista) ids.push('Job/Vista: '+s.vista);
+    if(s.vista) ids.push('Job #: '+s.vista);
     if(ids.length) L.push(ids.join(' | '));
     var loc=[];
     if(s.bldg) loc.push('Building: '+s.bldg);
@@ -972,10 +966,10 @@
       L.push(miscText);
       L.push('');
     }
-    L.push('CREW HOURS (Install ST/OT | Travel ST/OT):');
+    L.push('CREW HOURS (ST / OT):');
     (s.employees||[]).forEach(function(e){
-      var t=round2(e.iST+e.iOT+e.tST+e.tOT);
-      if(t>0) L.push('- '+e.name+': Install '+e.iST+'/'+e.iOT+' | Travel '+e.tST+'/'+e.tOT+' = '+t+' hrs');
+      var t=round2((e.iST||0)+(e.iOT||0));
+      if(t>0) L.push('- '+e.name+': ST '+(e.iST||0)+' / OT '+(e.iOT||0)+' = '+t+' hrs');
     });
     if(s.notes){ L.push(''); L.push('NOTES:'); L.push(s.notes); }
     L.push('');
@@ -1136,13 +1130,12 @@
     logs.forEach(function(r){
       if(r.date) agg.daysMap[r.date] = true;
       (r.employees || []).forEach(function(e){
-        var iST=Number(e.iST||0), iOT=Number(e.iOT||0), tST=Number(e.tST||0), tOT=Number(e.tOT||0);
-        var tot = iST + iOT + tST + tOT;
+        var iST=Number(e.iST||0), iOT=Number(e.iOT||0);
+        var tot = iST + iOT;
         if(tot <= 0) return;
-        agg.iST += iST; agg.iOT += iOT; agg.tST += tST; agg.tOT += tOT; agg.totalHrs += tot;
-        if(!agg.crew[e.name]) agg.crew[e.name] = { name: e.name, iST:0, iOT:0, tST:0, tOT:0, tot:0 };
+        agg.iST += iST; agg.iOT += iOT; agg.totalHrs += tot;
+        if(!agg.crew[e.name]) agg.crew[e.name] = { name: e.name, iST:0, iOT:0, tot:0 };
         agg.crew[e.name].iST += iST; agg.crew[e.name].iOT += iOT;
-        agg.crew[e.name].tST += tST; agg.crew[e.name].tOT += tOT;
         agg.crew[e.name].tot += tot;
       });
       (r.insul || []).forEach(function(x){
@@ -1201,7 +1194,7 @@
     $('k-count').textContent = agg.reports;
     $('k-days').textContent = agg.days + (agg.days === 1 ? ' day' : ' days');
     $('k-hrs').textContent = agg.totalHrs;
-    $('k-hrs-split').textContent = 'ST ' + round2(agg.iST + agg.tST) + ' / OT ' + round2(agg.iOT + agg.tOT);
+    $('k-hrs-split').textContent = 'ST ' + round2(agg.iST) + ' / OT ' + round2(agg.iOT);
     $('k-insul').textContent = agg.insulTotal;
     $('k-insul-split').textContent = agg.matCols.length
       ? agg.matCols.map(function(c){ return c + ' ' + round2(agg.matTotals[c]); }).join(' / ')
@@ -1216,9 +1209,9 @@
       var crewArr = Object.keys(agg.crew).map(function(k){ return agg.crew[k]; }).sort(function(a,b){ return b.tot - a.tot; });
       if(crewArr.length){
         html.push('<h3 style="margin:8px 0 2px;font-size:14px">Crew Hours</h3>');
-        html.push('<table class="tally"><thead><tr><th>Worker</th><th class="num">Inst ST/OT</th><th class="num">Trav ST/OT</th><th class="num">Total</th></tr></thead><tbody>');
+        html.push('<table class="tally"><thead><tr><th>Worker</th><th class="num">ST</th><th class="num">OT</th><th class="num">Total</th></tr></thead><tbody>');
         crewArr.forEach(function(c){
-          html.push('<tr><td>'+esc(c.name)+'</td><td class="num">'+round2(c.iST)+'/'+round2(c.iOT)+'</td><td class="num">'+round2(c.tST)+'/'+round2(c.tOT)+'</td><td class="num"><strong>'+round2(c.tot)+'</strong></td></tr>');
+          html.push('<tr><td>'+esc(c.name)+'</td><td class="num">'+round2(c.iST)+'</td><td class="num">'+round2(c.iOT)+'</td><td class="num"><strong>'+round2(c.tot)+'</strong></td></tr>');
         });
         html.push('</tbody></table>');
       }
@@ -1348,9 +1341,9 @@
     var s1 = [
       titleRow,
       ['Filter / Job:', tagLabel, 'Reports:', agg.reports],
-      ['Total Hours:', agg.totalHrs, 'Install ST / OT:', agg.iST + ' / ' + agg.iOT],
-      ['Travel ST / OT:', agg.tST + ' / ' + agg.tOT, 'Total Insul LF:', agg.insulTotal],
-      ['Total Jacketing LF:', round2(agg.jacketLf), 'Total Bands:', agg.bands],
+      ['Total Hours:', agg.totalHrs, 'ST / OT:', agg.iST + ' / ' + agg.iOT],
+      ['Total Insul LF:', agg.insulTotal, 'Total Jacketing LF:', round2(agg.jacketLf)],
+      ['Total Bands:', agg.bands, '', ''],
       [],
       insulHeader
     ];
@@ -1385,20 +1378,18 @@
 
     /* Sheet 2: Crew Hours */
     var s2 = [[
-      {v:'Worker', s:1}, {v:'Install ST', s:1}, {v:'Install OT', s:1},
-      {v:'Travel ST', s:1}, {v:'Travel OT', s:1}, {v:'Total Hours', s:1}
+      {v:'Worker', s:1}, {v:'Regular (ST)', s:1}, {v:'Overtime (OT)', s:1}, {v:'Total Hours', s:1}
     ]];
     Object.keys(agg.crew).map(function(k){ return agg.crew[k]; }).sort(function(a,b){ return b.tot - a.tot; }).forEach(function(c){
-      s2.push([c.name, round2(c.iST), round2(c.iOT), round2(c.tST), round2(c.tOT), round2(c.tot)]);
+      s2.push([c.name, round2(c.iST), round2(c.iOT), round2(c.tot)]);
     });
     s2.push([
-      {v:'TOTAL', s:3}, {v:agg.iST, s:3}, {v:agg.iOT, s:3},
-      {v:agg.tST, s:3}, {v:agg.tOT, s:3}, {v:agg.totalHrs, s:3}
+      {v:'TOTAL', s:3}, {v:agg.iST, s:3}, {v:agg.iOT, s:3}, {v:agg.totalHrs, s:3}
     ]);
 
     /* Sheet 3: Daily Log */
     var s3 = [[
-      {v:'Date', s:1}, {v:'Day', s:1}, {v:'Tag', s:1}, {v:'WO', s:1}, {v:'Job/Vista', s:1},
+      {v:'Date', s:1}, {v:'Day', s:1}, {v:'Tag', s:1}, {v:'WO', s:1}, {v:'Job #', s:1},
       {v:'Building', s:1}, {v:'Customer', s:1}, {v:'Total Hrs', s:1}, {v:'Insul LF', s:1},
       {v:'Jacket LF', s:1}, {v:'Bands', s:1}, {v:'Complete', s:1}, {v:'Submitted By', s:1}, {v:'Notes', s:1}
     ]];
@@ -1424,7 +1415,7 @@
     var logs = getFilteredLogs();
     if(!logs.length){ flash('No reports to export.', 'tallyStatus'); return; }
     function csvEsc(v){ var s=String(v==null?'':v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
-    var rows = [['Date','Tag','WO','Job/Vista','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Complete','Submitted By','Notes']];
+    var rows = [['Date','Tag','WO','Job #','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Complete','Submitted By','Notes']];
     logs.slice().reverse().forEach(function(r){
       var j = reportJacketTotals(r);
       rows.push([r.date, r.tag, r.wo, r.vista, r.bldg, r.co, round2(r.totalHrs), insulTotalLf(r.insul), j.lf, j.bands, r.complete, r.name, (r.notes||'').replace(/\n/g,' ')]);
@@ -1481,8 +1472,8 @@
         tape: 2, caulkWhite: 1, caulkAlum: 0,
         misc: '',
         employees: [
-          {name:'Alex R.',iST:10,iOT:0,tST:0,tOT:0},
-          {name:'Sam T.',iST:10,iOT:0,tST:0,tOT:0}
+          {name:'Alex R.',iST:10,iOT:0},
+          {name:'Sam T.',iST:10,iOT:0}
         ],
         notes: 'North rack process lines 204 & 208', complete: 'No', name: 'Alex R.', totalHrs: 20, savedAt: Date.now()-200000
       },
@@ -1497,11 +1488,11 @@
         tape: 1, caulkWhite: 1, caulkAlum: 2,
         misc: '6 x 4" Double-layer MW — 9 LF',
         employees: [
-          {name:'Alex R.',iST:10,iOT:2,tST:0,tOT:0},
-          {name:'Sam T.',iST:10,iOT:2,tST:0,tOT:0},
-          {name:'Chris M.',iST:8,iOT:0,tST:1,tOT:0}
+          {name:'Alex R.',iST:10,iOT:2},
+          {name:'Sam T.',iST:10,iOT:2},
+          {name:'Chris M.',iST:8,iOT:0}
         ],
-        notes: 'High-temp steam header 3rd deck', complete: 'No', name: 'Alex R.', totalHrs: 33, savedAt: Date.now()-100000
+        notes: 'High-temp steam header 3rd deck', complete: 'No', name: 'Alex R.', totalHrs: 32, savedAt: Date.now()-100000
       },
       {
         date: d0, day: dayName(d0),
@@ -1513,8 +1504,8 @@
         tape: 1, caulkWhite: 0, caulkAlum: 0,
         misc: '',
         employees: [
-          {name:'Alex R.',iST:8,iOT:0,tST:0,tOT:0},
-          {name:'Sam T.',iST:8,iOT:0,tST:0,tOT:0}
+          {name:'Alex R.',iST:8,iOT:0},
+          {name:'Sam T.',iST:8,iOT:0}
         ],
         notes: 'Tie-in punchlist complete', complete: 'Yes', name: 'Alex R.', totalHrs: 16, savedAt: Date.now()
       }
