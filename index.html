@@ -440,6 +440,15 @@
   }
   function blank0(v){ return v ? v : ''; }
   function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+  function employeeTotalHours(e){
+    var total = Number(e.iST||0) + Number(e.iOT||0);
+    return total > 0 ? total : 0;
+  }
+  function crewTotalHours(crew){
+    return round2((crew||[]).reduce(function(total, e){
+      return total + employeeTotalHours(e);
+    }, 0));
+  }
   function jacketLabel(sz){ return String(sz==null?'':sz).replace(/["″”]/g,'').trim(); }
 
   function cleanCustomMats(raw){
@@ -725,7 +734,8 @@
     var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
     $('f-day').value=days[new Date(d+'T12:00:00').getDay()];
   }
-  function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function dateISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function todayISO(){ return dateISO(new Date()); }
 
   function empCard(name, vals){
     vals=vals||{};
@@ -754,12 +764,7 @@
     }).filter(function(e){ return e.name; });
   }
   function recalcEmp(){
-    var total=0;
-    Array.prototype.forEach.call(document.querySelectorAll('#empList .emp'),function(div){
-      function num(sel){ return Number(div.querySelector(sel).value||0); }
-      total += num('.e-iST')+num('.e-iOT');
-    });
-    total = round2(total);
+    var total = crewTotalHours(employees());
     $('jobTotal').textContent=total;
     $('stickyTotal').textContent=total;
   }
@@ -769,6 +774,7 @@
   }
 
   function collect(){
+    var crew = employees();
     var s = {
       date:$('f-date').value, day:$('f-day').value,
       tag:$('f-tag').value.trim(), wo:$('f-wo').value.trim(), vista:$('f-vista').value.trim(),
@@ -779,9 +785,9 @@
       tape:Number($('f-tape').value||0),
       caulkWhite:Number($('f-caulk-white').value||0), caulkAlum:Number($('f-caulk-alum').value||0),
       misc:$('f-misc').value,
-      employees:employees(),
+      employees:crew,
       notes:$('f-notes').value, complete:segComplete.get(), name:$('f-name').value.trim(),
-      totalHrs:Number($('jobTotal').textContent||0), savedAt:Date.now()
+      totalHrs:crewTotalHours(crew), savedAt:Date.now()
     };
     s.id = makeReportId(s);
     return s;
@@ -915,7 +921,7 @@
     if(s.co) loc.push('Customer: '+s.co);
     if(loc.length) L.push(loc.join(' | '));
     L.push('');
-    L.push('TOTAL JOB HOURS: '+s.totalHrs);
+    L.push('TOTAL JOB HOURS: '+crewTotalHours(s.employees));
     L.push('');
     if(s.insul && s.insul.length){
       L.push('INSULATION (LF):');
@@ -968,7 +974,7 @@
     }
     L.push('CREW HOURS (ST / OT):');
     (s.employees||[]).forEach(function(e){
-      var t=round2((e.iST||0)+(e.iOT||0));
+      var t=round2(employeeTotalHours(e));
       if(t>0) L.push('- '+e.name+': ST '+(e.iST||0)+' / OT '+(e.iOT||0)+' = '+t+' hrs');
     });
     if(s.notes){ L.push(''); L.push('NOTES:'); L.push(s.notes); }
@@ -1072,18 +1078,19 @@
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       var diff = (d.getDay() + 6) % 7;
       d.setDate(d.getDate() - diff);
-      startStr = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-      endStr = '9999-12-31';
+      startStr = dateISO(d);
+      d.setDate(d.getDate() + 6);
+      endStr = dateISO(d);
     } else if(p === 'month'){
-      startStr = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
-      endStr = '9999-12-31';
+      startStr = dateISO(new Date(now.getFullYear(), now.getMonth(), 1));
+      endStr = dateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     } else if(p === 'custom'){
       startStr = $('t-from').value || '0000-01-01';
       endStr = $('t-to').value || '9999-12-31';
     }
 
     return historyLogs.filter(function(r){
-      if(startStr && r.date && (r.date < startStr || r.date > endStr)) return false;
+      if(startStr && (!r.date || r.date < startStr || r.date > endStr)) return false;
       if(tagFilter !== '__ALL__'){
         var key = (r.tag || '(No Tag)') + (r.wo ? ' / WO ' + r.wo : '');
         if(key !== tagFilter) return false;
@@ -1131,7 +1138,7 @@
       if(r.date) agg.daysMap[r.date] = true;
       (r.employees || []).forEach(function(e){
         var iST=Number(e.iST||0), iOT=Number(e.iOT||0);
-        var tot = iST + iOT;
+        var tot = employeeTotalHours(e);
         if(tot <= 0) return;
         agg.iST += iST; agg.iOT += iOT; agg.totalHrs += tot;
         if(!agg.crew[e.name]) agg.crew[e.name] = { name: e.name, iST:0, iOT:0, tot:0 };
@@ -1279,7 +1286,7 @@
       hBox.innerHTML = historyLogs.map(function(r, idx){
         var tagTxt = [r.tag ? 'Tag '+r.tag : '', r.wo ? 'WO '+r.wo : '', r.co || ''].filter(Boolean).join(' • ');
         return '<div class="hist-item">' +
-          '<div class="hist-meta"><strong>' + esc(r.date) + ' (' + esc(r.day||'') + ') — ' + round2(r.totalHrs) + ' hrs</strong>' +
+          '<div class="hist-meta"><strong>' + esc(r.date) + ' (' + esc(r.day||'') + ') — ' + crewTotalHours(r.employees) + ' hrs</strong>' +
           '<span>' + esc(tagTxt || 'No job IDs') + ' • ' + esc(r.name || '—') + '</span></div>' +
           '<div class="hist-actions">' +
             '<button type="button" class="btn ghost sm" data-load="' + idx + '">Open</button>' +
@@ -1397,7 +1404,7 @@
       var j = reportJacketTotals(r);
       s3.push([
         r.date, r.day||'', r.tag||'', r.wo||'', r.vista||'', r.bldg||'', r.co||'',
-        round2(r.totalHrs), insulTotalLf(r.insul), j.lf, j.bands, r.complete||'No', r.name||'', (r.notes||'').replace(/\n/g,' ')
+        crewTotalHours(r.employees), insulTotalLf(r.insul), j.lf, j.bands, r.complete||'No', r.name||'', (r.notes||'').replace(/\n/g,' ')
       ]);
     });
 
@@ -1418,7 +1425,7 @@
     var rows = [['Date','Tag','WO','Job #','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Complete','Submitted By','Notes']];
     logs.slice().reverse().forEach(function(r){
       var j = reportJacketTotals(r);
-      rows.push([r.date, r.tag, r.wo, r.vista, r.bldg, r.co, round2(r.totalHrs), insulTotalLf(r.insul), j.lf, j.bands, r.complete, r.name, (r.notes||'').replace(/\n/g,' ')]);
+      rows.push([r.date, r.tag, r.wo, r.vista, r.bldg, r.co, crewTotalHours(r.employees), insulTotalLf(r.insul), j.lf, j.bands, r.complete, r.name, (r.notes||'').replace(/\n/g,' ')]);
     });
     var csv = rows.map(function(row){ return row.map(csvEsc).join(','); }).join('\r\n');
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -1441,7 +1448,7 @@
     var j = reportJacketTotals(latest);
     var payload = {
       date: latest.date, tag: latest.tag, wo: latest.wo, vista: latest.vista,
-      bldg: latest.bldg, co: latest.co, totalHrs: latest.totalHrs,
+      bldg: latest.bldg, co: latest.co, totalHrs: crewTotalHours(latest.employees),
       insulLf: insulTotalLf(latest.insul), jacketLf: j.lf, bands: j.bands,
       name: latest.name, complete: latest.complete, notes: latest.notes
     };
