@@ -1,4 +1,4 @@
-const CACHE = 'insul-field-report-v4-3';
+const CACHE = 'insul-field-report-v4-4';
 const ASSETS = [
   './',
   './index.html',

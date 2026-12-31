@@ -403,3 +403,64 @@ test('stale stored totalHrs of 999 cannot override crew-derived totals while exp
     [16, '']
   ]);
 });
+
+test('LF, CRLF and standalone CR misc entries all wrap identically in XLSX and round-trip verbatim in CSV', async () => {
+  const line1 = '6 x 4" MW, double-layer — 9 LF';
+  const line2 = 'Check "Unit B" spec ✓';
+  const fixtures = [
+    { date: '2026-12-26', tag: 'LE-LF',   raw: `${line1}\n${line2}` },
+    { date: '2026-12-27', tag: 'LE-CRLF', raw: `${line1}\r\n${line2}` },
+    { date: '2026-12-28', tag: 'LE-CR',   raw: `${line1}\r${line2}` }
+  ];
+  const expectedNormalized = `${line1}\n${line2}`;
+
+  const h = harness();
+  // historyLogs is newest-first; Daily Log and CSV export reverse it to chronological order.
+  h.app.historyLogs = fixtures.slice().reverse().map(f => record(f.date, { tag: f.tag, misc: f.raw }));
+
+  const csvRows = parseCsv(await h.csv());
+  assert.equal(csvRows.length, 4);
+  assert.deepEqual(csvRows.slice(1).map(r => r[13]), fixtures.map(f => f.raw));
+
+  const entries = unzipStored(await h.xlsx());
+  const sheet3Xml = entries.get('xl/worksheets/sheet3.xml');
+  const stylesXml = entries.get('xl/styles.xml');
+  assert.ok(!sheet3Xml.includes('\r'), 'raw Daily Log XML contains no unnormalized CR bytes');
+  assert.ok(stylesXml.includes('<alignment wrapText="1" vertical="top"/>'));
+
+  for (const [idx, cellRef] of ['O2', 'O3', 'O4'].entries()) {
+    const cell = readInlineCell(sheet3Xml, cellRef);
+    assert.ok(cell, `${cellRef} present in raw Daily Log XML`);
+    assert.equal(cell.value, expectedNormalized, `${fixtures[idx].tag} normalizes to LF in XLSX`);
+    assert.ok(cell.attrs.includes('s="4"'), `${fixtures[idx].tag} selects wrapped style 4`);
+  }
+  // Verify column O width measured per line (~30 + 4 = 34), not combined two-line length (52 -> capped 48).
+  const colOMatch = sheet3Xml.match(/<col min="15" max="15" width="(\d+)" customWidth="1"\/>/);
+  assert.ok(colOMatch, 'column O width element present');
+  assert.equal(Number(colOMatch[1]), Math.max(line1.length, line2.length, 'Misc / Special Sizes'.length) + 4);
+  // Header style 1 and numeric hours cells remain intact.
+  assert.ok(sheet3Xml.includes('<c r="O1" t="inlineStr" s="1">'));
+  assert.ok(sheet3Xml.includes('<c r="H2"><v>8</v></c>'));
+});
+
+test('long single-line misc entries select wrap style 4 while short single-line entries stay unwrapped', async () => {
+  const longMisc = '12 x 4" Double-layer MW on north steam header — verify 0.016 SS jacketing overlap & "Unit B" spec ✓ (18 LF)';
+  const shortMisc = '6 x 4" Double-layer MW — 9 LF';
+  const h = harness();
+  h.app.historyLogs = [
+    record('2026-12-28', { tag: 'LONG', misc: longMisc }),
+    record('2026-12-27', { tag: 'SHORT', misc: shortMisc })
+  ];
+
+  const csvRows = parseCsv(await h.csv());
+  assert.equal(csvRows[1][13], shortMisc);
+  assert.equal(csvRows[2][13], longMisc);
+
+  const sheet3Xml = unzipStored(await h.xlsx()).get('xl/worksheets/sheet3.xml');
+  const shortCell = readInlineCell(sheet3Xml, 'O2');
+  const longCell = readInlineCell(sheet3Xml, 'O3');
+  assert.equal(shortCell.value, shortMisc);
+  assert.ok(!shortCell.attrs.includes('s="4"'), 'short single-line entry stays unwrapped');
+  assert.equal(longCell.value, longMisc);
+  assert.ok(longCell.attrs.includes('s="4"'), 'long single-line entry (>44 chars) uses wrap style 4');
+});

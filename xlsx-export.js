@@ -78,8 +78,11 @@
           val = raw.v;
           style = raw.s || 0;
         }
-        var textLines = String(val == null ? '' : val).split(/\r?\n/);
-        var textLen = textLines.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
+        var isNum = typeof val === 'number' && isFinite(val);
+        var strVal = (val == null || val === '' || isNum) ? '' : String(val).replace(/\r\n?/g, '\n');
+        var textLen = isNum
+          ? String(val).length
+          : strVal.split('\n').reduce(function (m, l) { return Math.max(m, l.length); }, 0);
         if (!widths[c] || textLen > widths[c]) widths[c] = textLen;
 
         if (val == null || val === '') {
@@ -89,12 +92,11 @@
           continue;
         }
         var ref = colLetter(c) + (r + 1);
-        if (typeof val === 'number' && isFinite(val)) {
+        if (isNum) {
           var numAttr = style ? ' s="' + style + '"' : '';
           cells.push('<c r="' + ref + '"' + numAttr + '><v>' + val + '</v></c>');
         } else {
-          var strVal = String(val).replace(/\r\n/g, '\n');
-          if (!style && strVal.indexOf('\n') >= 0) style = 4;
+          if (!style && (strVal.indexOf('\n') >= 0 || strVal.length > 44)) style = 4;
           var sAttr = style ? ' s="' + style + '"' : '';
           cells.push('<c r="' + ref + '" t="inlineStr"' + sAttr + '><is><t xml:space="preserve">' + xmlEsc(strVal) + '</t></is></c>');
         }
