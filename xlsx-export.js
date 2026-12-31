@@ -78,7 +78,8 @@
           val = raw.v;
           style = raw.s || 0;
         }
-        var textLen = String(val == null ? '' : val).length;
+        var textLines = String(val == null ? '' : val).split(/\r?\n/);
+        var textLen = textLines.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
         if (!widths[c] || textLen > widths[c]) widths[c] = textLen;
 
         if (val == null || val === '') {
@@ -88,11 +89,14 @@
           continue;
         }
         var ref = colLetter(c) + (r + 1);
-        var sAttr = style ? ' s="' + style + '"' : '';
         if (typeof val === 'number' && isFinite(val)) {
-          cells.push('<c r="' + ref + '"' + sAttr + '><v>' + val + '</v></c>');
+          var numAttr = style ? ' s="' + style + '"' : '';
+          cells.push('<c r="' + ref + '"' + numAttr + '><v>' + val + '</v></c>');
         } else {
-          cells.push('<c r="' + ref + '" t="inlineStr"' + sAttr + '><is><t xml:space="preserve">' + xmlEsc(val) + '</t></is></c>');
+          var strVal = String(val).replace(/\r\n/g, '\n');
+          if (!style && strVal.indexOf('\n') >= 0) style = 4;
+          var sAttr = style ? ' s="' + style + '"' : '';
+          cells.push('<c r="' + ref + '" t="inlineStr"' + sAttr + '><is><t xml:space="preserve">' + xmlEsc(strVal) + '</t></is></c>');
         }
       }
       rXml.push('<row r="' + (r + 1) + '">' + cells.join('') + '</row>');
@@ -218,7 +222,7 @@
       wbRelsItems +
       '</Relationships>';
 
-    /* Styles: 0=normal, 1=bold dark header, 2=bold section banner, 3=bold total row */
+    /* Styles: 0=normal, 1=bold dark header, 2=bold section banner, 3=bold total row, 4=wrapped multi-line text */
     var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       '<fonts count="3">' +
@@ -234,11 +238,12 @@
       '</fills>' +
       '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="4">' +
+      '<cellXfs count="5">' +
         '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
         '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
         '<xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
         '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>' +
       '</cellXfs>' +
       '</styleSheet>';
 

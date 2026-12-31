@@ -16,7 +16,7 @@ Offline-first PWA for industrial & mechanical insulation crews: fast daily T&M w
 
 Run `node --test tests/demo.test.mjs` with Node 20 or newer. No installation or real job data is needed. The tests execute the app's inline calculation/filter functions and export handlers with disposable DOM/storage fixtures. They check the three-shift totals, date boundaries (including year changes, leap years and DST), stale stored hours, and the offline XLSX ZIP contents.
 
-The clean three-shift demo remains **68 crew hours (64 ST / 4 OT), 96 LF structured insulation (PI 75 / MW 21), 96 LF jacketing and 114 bands**. The **9 LF double-layer MW** remains separate miscellaneous text in Billing Summary. Choose **All Time** after loading samples into a fresh private browser session using a local app copy. The sample dates are today and the previous two days.
+The clean three-shift demo remains **68 crew hours (64 ST / 4 OT), 96 LF structured insulation (PI 75 / MW 21), 96 LF jacketing and 114 bands**. The **9 LF double-layer MW** remains separate miscellaneous text in Billing Summary and now also exports in the appended `Misc / Special Sizes` column of the Daily Log XLSX tab (column O) and CSV export (column N), preserving commas, quotes, Unicode and line breaks without changing structured numeric totals. Choose **All Time** after loading samples into a fresh private browser session using a local app copy. The sample dates are today and the previous two days.
 
 Week filters include Monday through Sunday. Month filters include the current calendar month. Export/report totals derive from crew entries, so stale `totalHrs` fields in restored records do not override them. Reading a saved report does not rewrite its stored data.
 

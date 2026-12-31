@@ -1398,13 +1398,15 @@
     var s3 = [[
       {v:'Date', s:1}, {v:'Day', s:1}, {v:'Tag', s:1}, {v:'WO', s:1}, {v:'Job #', s:1},
       {v:'Building', s:1}, {v:'Customer', s:1}, {v:'Total Hrs', s:1}, {v:'Insul LF', s:1},
-      {v:'Jacket LF', s:1}, {v:'Bands', s:1}, {v:'Complete', s:1}, {v:'Submitted By', s:1}, {v:'Notes', s:1}
+      {v:'Jacket LF', s:1}, {v:'Bands', s:1}, {v:'Complete', s:1}, {v:'Submitted By', s:1}, {v:'Notes', s:1},
+      {v:'Misc / Special Sizes', s:1}
     ]];
     logs.slice().reverse().forEach(function(r){
       var j = reportJacketTotals(r);
       s3.push([
         r.date, r.day||'', r.tag||'', r.wo||'', r.vista||'', r.bldg||'', r.co||'',
-        crewTotalHours(r.employees), insulTotalLf(r.insul), j.lf, j.bands, r.complete||'No', r.name||'', (r.notes||'').replace(/\n/g,' ')
+        crewTotalHours(r.employees), insulTotalLf(r.insul), j.lf, j.bands, r.complete||'No', r.name||'', (r.notes||'').replace(/\n/g,' '),
+        miscToText(r.misc).trim()
       ]);
     });
 
@@ -1421,11 +1423,11 @@
   $('btnExportCsv').addEventListener('click', function(){
     var logs = getFilteredLogs();
     if(!logs.length){ flash('No reports to export.', 'tallyStatus'); return; }
-    function csvEsc(v){ var s=String(v==null?'':v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
-    var rows = [['Date','Tag','WO','Job #','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Complete','Submitted By','Notes']];
+    function csvEsc(v){ var s=String(v==null?'':v); return /[",\r\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+    var rows = [['Date','Tag','WO','Job #','Building','Customer','Total Hrs','Insul LF','Jacket LF','Bands','Complete','Submitted By','Notes','Misc / Special Sizes']];
     logs.slice().reverse().forEach(function(r){
       var j = reportJacketTotals(r);
-      rows.push([r.date, r.tag, r.wo, r.vista, r.bldg, r.co, crewTotalHours(r.employees), insulTotalLf(r.insul), j.lf, j.bands, r.complete, r.name, (r.notes||'').replace(/\n/g,' ')]);
+      rows.push([r.date, r.tag, r.wo, r.vista, r.bldg, r.co, crewTotalHours(r.employees), insulTotalLf(r.insul), j.lf, j.bands, r.complete, r.name, (r.notes||'').replace(/\n/g,' '), miscToText(r.misc).trim()]);
     });
     var csv = rows.map(function(row){ return row.map(csvEsc).join(','); }).join('\r\n');
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

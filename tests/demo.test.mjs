@@ -89,6 +89,38 @@ function harness(date = '2026-12-28T12:00:00-05:00') {
 }
 const plain = value => JSON.parse(JSON.stringify(value));
 const unstyle = sheets => sheets.map(s => s.rows.map(r => r.map(v => v && typeof v === 'object' ? v.v : v)));
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else field += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field); field = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (inQuotes) throw new Error('Unclosed CSV quote');
+  if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+  return rows;
+}
+function xmlUnesc(s) {
+  return s.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+}
+function readInlineCell(xml, cellRef) {
+  const re = new RegExp(`<c r="${cellRef}"([^>]*)><is><t[^>]*>([\\s\\S]*?)</t></is></c>`);
+  const m = xml.match(re);
+  return m ? { attrs: m[1], value: xmlUnesc(m[2]) } : null;
+}
 function record(date, extra = {}) { return { date, tag: 'DEMO', wo: 'TEST', employees: [{ name: 'Fictional', iST: 8, iOT: 0 }], ...extra }; }
 function dates(h, period, inputs) {
   h.app.historyLogs = inputs.map(d => record(d));
@@ -152,9 +184,9 @@ test('three XLSX tabs and chronological per-shift export stay unchanged', async 
 });
 
 test('CSV baseline matches all three shifts', async () => {
-  const h = harness(); h.load(); const rows = (await h.csv()).split('\r\n');
+  const h = harness(); h.load(); const rows = parseCsv(await h.csv());
   assert.equal(rows.length, 4);
-  assert.deepEqual(rows.slice(1).map(r => r.split(',').slice(6, 10).map(Number)), [[20, 36, 36, 42], [32, 39, 39, 46], [16, 21, 21, 26]]);
+  assert.deepEqual(rows.slice(1).map(r => r.slice(6, 10).map(Number)), [[20, 36, 36, 42], [32, 39, 39, 46], [16, 21, 21, 26]]);
 });
 
 test('same-day sample loading does not duplicate reports', () => {
@@ -233,7 +265,7 @@ test('stale saved hours cannot change tally, XLSX, CSV, history, report text or 
   assert.equal(h.element('k-hrs').textContent, 68);
   assert.equal(rows[0][2][1], 68); assert.equal(rows[1].at(-1)[3], 68);
   assert.deepEqual(rows[2].slice(1).map(r => r[7]), [20, 32, 16]);
-  assert.deepEqual((await h.csv()).split('\r\n').slice(1).map(r => Number(r.split(',')[6])), [20, 32, 16]);
+  assert.deepEqual(parseCsv(await h.csv()).slice(1).map(r => Number(r[6])), [20, 32, 16]);
   assert.ok(!h.element('historyList').innerHTML.includes('999 hrs'));
   assert.ok(h.app.summary(h.app.historyLogs[0]).includes('TOTAL JOB HOURS: 16'));
   h.app.settings.webhookUrl = 'https://example.invalid/demo-only';
@@ -264,7 +296,7 @@ test('filtered middle-shift exports reconcile with 32-hour tally', async () => {
   h.filter('custom', '2026-12-27', '2026-12-27'); const rows = unstyle(h.exportRows().sheets);
   assert.equal(rows[0][2][1], 32); assert.equal(rows[1].at(-1)[3], 32);
   assert.equal(rows[2].length, 2); assert.equal(rows[2][1][7], 32);
-  assert.equal(Number((await h.csv()).split('\r\n')[1].split(',')[6]), 32);
+  assert.equal(Number(parseCsv(await h.csv())[1][6]), 32);
 });
 
 test('legacy insulation rows and stainless jacketing normalization still work', () => {
@@ -279,4 +311,95 @@ test('XLSX preserves escaped text, Unicode and formula-like strings as text', as
   assert.ok(xml.includes('A&amp;B &lt;x&gt; &quot;quote&quot;'));
   assert.ok(xml.includes('r="B1" t="inlineStr"')); assert.ok(xml.includes('=1+1'));
   assert.ok(xml.includes('Hard hat 🪖')); assert.ok(xml.includes('<c r="D1"><v>2.25</v></c>'));
+});
+
+test('Daily Log XLSX and CSV append Misc / Special Sizes without moving existing columns', async () => {
+  const h = harness(); h.load();
+  const rows = unstyle(h.exportRows().sheets);
+  assert.deepEqual(rows[2][0], [
+    'Date', 'Day', 'Tag', 'WO', 'Job #', 'Building', 'Customer',
+    'Total Hrs', 'Insul LF', 'Jacket LF', 'Bands', 'Complete', 'Submitted By', 'Notes',
+    'Misc / Special Sizes'
+  ]);
+  assert.deepEqual(rows[2].slice(1).map(r => r[14]), ['', '6 x 4" Double-layer MW — 9 LF', '']);
+  const sheet3Xml = unzipStored(await h.xlsx()).get('xl/worksheets/sheet3.xml');
+  assert.equal(readInlineCell(sheet3Xml, 'O1').value, 'Misc / Special Sizes');
+  assert.equal(readInlineCell(sheet3Xml, 'O2'), null);
+  assert.equal(readInlineCell(sheet3Xml, 'O3').value, '6 x 4" Double-layer MW — 9 LF');
+  assert.equal(readInlineCell(sheet3Xml, 'O4'), null);
+
+  const csvRows = parseCsv(await h.csv());
+  assert.deepEqual(csvRows[0], [
+    'Date', 'Tag', 'WO', 'Job #', 'Building', 'Customer',
+    'Total Hrs', 'Insul LF', 'Jacket LF', 'Bands', 'Complete', 'Submitted By', 'Notes',
+    'Misc / Special Sizes'
+  ]);
+  assert.deepEqual(csvRows.slice(1).map(r => r[13]), ['', '6 x 4" Double-layer MW — 9 LF', '']);
+});
+
+test('missing, whitespace-only and legacy array misc values normalize consistently in XLSX and CSV', async () => {
+  const h = harness();
+  h.app.historyLogs = [
+    record('2026-12-28', { tag: 'T4', misc: [{ desc: '20 x 4" PI' }, '', { desc: 'Flat stock — 40 sq ft' }] }),
+    record('2026-12-27', { tag: 'T3', misc: ['Line A', '', 'Line B'] }),
+    record('2026-12-26', { tag: 'T2', misc: '   \n  ' }),
+    record('2026-12-25', { tag: 'T1', misc: undefined })
+  ];
+  const xlsxMisc = unstyle(h.exportRows().sheets)[2].slice(1).map(r => r[14]);
+  const csvMisc = parseCsv(await h.csv()).slice(1).map(r => r[13]);
+  const expected = ['', '', 'Line A\nLine B', '20 x 4" PI\nFlat stock — 40 sq ft'];
+  assert.deepEqual(xlsxMisc, expected);
+  assert.deepEqual(csvMisc, expected);
+});
+
+test('misc text with comma, quotes, Unicode and newline round-trips through CSV and XLSX', async () => {
+  const h = harness();
+  const tricky = '6 x 4" MW, double-layer — 9 LF\nCheck "Unit B" spec ✓';
+  h.app.historyLogs = [record('2026-12-28', { misc: tricky })];
+
+  const csvRows = parseCsv(await h.csv());
+  assert.equal(csvRows.length, 2);
+  assert.equal(csvRows[1].length, 14);
+  assert.equal(csvRows[1][13], tricky);
+
+  const sheet3Xml = unzipStored(await h.xlsx()).get('xl/worksheets/sheet3.xml');
+  const cell = readInlineCell(sheet3Xml, 'O2');
+  assert.ok(cell, 'O2 cell present in Daily Log XML');
+  assert.equal(cell.value, tricky);
+  assert.ok(cell.attrs.includes('s="4"'), 'multi-line misc cell uses wrap-text style');
+});
+
+test('date and tag filters control which misc rows export in XLSX and CSV', async () => {
+  const h = harness(); h.load();
+  h.app.historyLogs.push(record('2026-12-28', { tag: '99999', wo: '11111', misc: 'Other tag — 12 LF' }));
+
+  h.filter('custom', '2026-12-26', '2026-12-26', '41022 / WO 88410');
+  assert.deepEqual(unstyle(h.exportRows().sheets)[2].slice(1).map(r => r[14]), ['']);
+  assert.deepEqual(parseCsv(await h.csv()).slice(1).map(r => r[13]), ['']);
+
+  h.filter('custom', '2026-12-27', '2026-12-27', '41022 / WO 88410');
+  assert.deepEqual(unstyle(h.exportRows().sheets)[2].slice(1).map(r => r[14]), ['6 x 4" Double-layer MW — 9 LF']);
+  assert.deepEqual(parseCsv(await h.csv()).slice(1).map(r => r[13]), ['6 x 4" Double-layer MW — 9 LF']);
+
+  h.filter('all', '', '', '99999 / WO 11111');
+  assert.deepEqual(unstyle(h.exportRows().sheets)[2].slice(1).map(r => r[14]), ['Other tag — 12 LF']);
+  assert.deepEqual(parseCsv(await h.csv()).slice(1).map(r => r[13]), ['Other tag — 12 LF']);
+});
+
+test('stale stored totalHrs of 999 cannot override crew-derived totals while exporting misc text', async () => {
+  const h = harness(); h.load();
+  h.app.historyLogs.forEach(r => { r.totalHrs = 999; });
+  const rows = unstyle(h.exportRows().sheets);
+  assert.equal(rows[0][2][1], 68);
+  assert.deepEqual(rows[2].slice(1).map(r => [r[7], r[14]]), [
+    [20, ''],
+    [32, '6 x 4" Double-layer MW — 9 LF'],
+    [16, '']
+  ]);
+  const csvRows = parseCsv(await h.csv());
+  assert.deepEqual(csvRows.slice(1).map(r => [Number(r[6]), r[13]]), [
+    [20, ''],
+    [32, '6 x 4" Double-layer MW — 9 LF'],
+    [16, '']
+  ]);
 });
